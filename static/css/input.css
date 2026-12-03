@@ -433,6 +433,72 @@
     @apply border-ajmal-ink bg-ajmal-ink text-ajmal-cream hover:bg-ajmal-ink-soft;
   }
 
+  /* ---- Product page (design refresh, Dec 2026) ------------------------ */
+  .pdp-trust {
+    @apply grid gap-1.5 text-sf-sm text-ajmal-ink/80;
+  }
+  .pdp-trust li {
+    @apply relative pl-6;
+  }
+  .pdp-trust li::before {
+    content: "";
+    @apply absolute left-1 top-[0.55em] h-1.5 w-3 -rotate-45 border-b-2 border-l-2 border-ajmal-gold;
+  }
+  .pdp-trust a {
+    @apply font-semibold text-ajmal-ink underline decoration-ajmal-gold underline-offset-4 hover:text-ajmal-gold;
+  }
+
+  /* Family chips reuse the scent-tile colour classes for their background. */
+  .scent-chip {
+    @apply inline-flex min-h-sf-tap items-center rounded-full px-4 text-sf-sm font-semibold text-white shadow-sm
+           transition-transform duration-300 ease-ajmal-ease hover:-translate-y-0.5
+           focus:outline-none focus-visible:ring-2 focus-visible:ring-ajmal-gold focus-visible:ring-offset-2;
+  }
+
+  /* Notes pyramid: top layer narrowest, base widest, so the shape itself
+     says "first impression → what lasts". Collapses to full width on phones. */
+  .notes-pyramid {
+    @apply grid justify-items-center gap-2;
+  }
+  .notes-pyramid__layer {
+    @apply w-full rounded-ajmal-card border border-ajmal-gold/40 bg-white/70 px-4 py-3;
+  }
+  @media (min-width: 640px) {
+    .notes-pyramid__layer:nth-child(1):not(:last-child) { width: 72%; }
+    .notes-pyramid__layer:nth-child(2):not(:last-child) { width: 86%; }
+  }
+  .notes-pyramid__head {
+    @apply flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5;
+  }
+  .notes-pyramid__label {
+    @apply text-xs font-bold uppercase tracking-[0.1em] text-ajmal-gold;
+  }
+  .notes-pyramid__hint {
+    @apply text-sf-caption text-ajmal-ink/60;
+  }
+  .notes-pyramid__notes {
+    @apply mt-2 flex flex-wrap gap-1.5;
+  }
+  .notes-pyramid__notes li {
+    @apply rounded-full bg-ajmal-sand px-3 py-1 text-sf-sm text-ajmal-ink;
+  }
+
+  .pdp-buy-bar {
+    @apply fixed inset-x-0 bottom-0 z-40 flex items-center gap-3 border-t border-ajmal-gold/40 bg-ajmal-cream/95 px-4 pt-3 shadow-ajmal-float backdrop-blur;
+    padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* While the phone buy bar is showing, the floating WhatsApp / ScentIQ
+     buttons move up so they never cover it. */
+  .fab-lift {
+    transition: transform 300ms cubic-bezier(.4, 0, .2, 1);
+  }
+  @media (max-width: 1023px) {
+    html.buy-bar-on .fab-lift {
+      transform: translateY(-4.75rem);
+    }
+  }
+
   .shell {
     @apply mx-auto w-full max-w-sf-shell px-gutter md:px-gutter-md lg:px-gutter-lg;
   }

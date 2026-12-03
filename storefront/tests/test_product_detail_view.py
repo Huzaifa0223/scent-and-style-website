@@ -59,19 +59,19 @@ def test_pdp_shows_structured_fragrance_details_and_variant_concentration(
 
     assert response.status_code == 200
     for value in (
-        "Fragrance details",
+        "How it smells",
         "Concentration",
         "Eau de Parfum",
         "Woody floral",
         "Top notes",
-        "Bergamot, saffron",
         "Heart notes",
-        "Rose, jasmine",
         "Base notes",
-        "Oud, musk",
         "Evening wear",
     ):
         assert value.encode() in response.content
+    # Each note renders as its own chip (Dec 2026 notes pyramid).
+    for note in ("Bergamot", "saffron", "Rose", "jasmine", "Oud", "musk"):
+        assert f"<li>{note}</li>".encode() in response.content
 
 
 @pytest.mark.django_db

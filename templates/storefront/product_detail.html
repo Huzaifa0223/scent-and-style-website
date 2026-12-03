@@ -168,6 +168,14 @@
         get variant() { return this.variants.find(v => v.id === this.variantId) },
         incQty() { this.qty += 1 },
         decQty() { this.qty = Math.max(1, this.qty - 1) },
+        pastBuy: false,
+        init() {
+          if (!('IntersectionObserver' in window)) return;
+          new IntersectionObserver(([entry]) => {
+            this.pastBuy = !entry.isIntersecting && entry.boundingClientRect.top < 0;
+            document.documentElement.classList.toggle('buy-bar-on', this.pastBuy);
+          }).observe(this.$refs.buyZone);
+        },
         }"
         action="{% url 'cart:add' %}"
         method="post"
@@ -228,6 +236,7 @@
         </div>
 
         <input type="hidden" id="add-to-cart-variant-id" name="variant_id" :value="variantId" />
+        <div x-ref="buyZone">
         <button
           type="submit"
           x-show="variant.available_quantity > 0 || !variant.request_url"
@@ -250,6 +259,7 @@
             class="btn-primary mt-6 flex w-full items-center justify-center px-4"
           >Order on request on WhatsApp<span class="sr-only"> (opens in a new tab)</span></a>
         </template>
+        </div>
         <div id="pdp-add-error" class="text-sf-sm text-sf-danger"></div>
         {% comment %}
         Secondary action, styled like the page's other secondary buttons.
@@ -265,6 +275,12 @@
         >Find similar with ScentIQ<span class="sr-only"> (opens in a new tab)</span></a>
         {% endif %}
 
+        <ul class="pdp-trust mt-5" aria-label="Why buy from us">
+          <li>Original branded perfume</li>
+          <li>Try it at our F-11 Markaz shop</li>
+          <li>Questions? <a href="{% if store_whatsapp_url %}{{ store_whatsapp_url }}{% else %}{% url 'storefront:home' %}#visit-us{% endif %}" {% if store_whatsapp_url %}target="_blank" rel="noopener"{% endif %}>Ask us on WhatsApp</a></li>
+        </ul>
+
         <div class="mt-6">{% include "storefront/_shipping_payment_info.html" %}</div>
 
         {% if display_description %}
@@ -273,31 +289,74 @@
           </div>
         {% endif %}
 
-        {% if display_top_notes or display_heart_notes or display_base_notes or product.scent_family or product.occasion or concentration %}
+        {% if note_layers or scent_character or product.scent_family or product.occasion or concentration %}
           <section class="mt-8 border-t border-ajmal-gold/30 pt-6" aria-labelledby="fragrance-details-heading">
-            <h2 id="fragrance-details-heading" class="font-gambetta text-sf-d-sm italic text-ajmal-ink">Fragrance details</h2>
-            <dl class="mt-4 grid gap-4 sm:grid-cols-2">
-              {% if concentration %}
-                <div class="rounded-ajmal-card bg-white/70 p-4"><dt class="text-xs font-bold uppercase tracking-[0.1em] text-ajmal-gold">Concentration</dt><dd class="mt-2 text-base font-semibold leading-relaxed text-ajmal-ink">{{ concentration }}</dd></div>
-              {% endif %}
-              {% if product.scent_family %}
-                <div class="rounded-ajmal-card bg-white/70 p-4"><dt class="text-xs font-bold uppercase tracking-[0.1em] text-ajmal-gold">Scent family</dt><dd class="mt-2 text-base font-semibold leading-relaxed text-ajmal-ink">{{ product.scent_family }}</dd></div>
-              {% endif %}
-              {% if display_top_notes %}
-                <div class="rounded-ajmal-card bg-white/70 p-4"><dt class="text-xs font-bold uppercase tracking-[0.1em] text-ajmal-gold">Top notes</dt><dd class="mt-2 text-base font-semibold leading-relaxed text-ajmal-ink">{{ display_top_notes|linebreaksbr }}</dd></div>
-              {% endif %}
-              {% if display_heart_notes %}
-                <div class="rounded-ajmal-card bg-white/70 p-4"><dt class="text-xs font-bold uppercase tracking-[0.1em] text-ajmal-gold">Heart notes</dt><dd class="mt-2 text-base font-semibold leading-relaxed text-ajmal-ink">{{ display_heart_notes|linebreaksbr }}</dd></div>
-              {% endif %}
-              {% if display_base_notes %}
-                <div class="rounded-ajmal-card bg-white/70 p-4"><dt class="text-xs font-bold uppercase tracking-[0.1em] text-ajmal-gold">Base notes</dt><dd class="mt-2 text-base font-semibold leading-relaxed text-ajmal-ink">{{ display_base_notes|linebreaksbr }}</dd></div>
-              {% endif %}
-              {% if product.occasion %}
-                <div class="rounded-ajmal-card bg-white/70 p-4"><dt class="text-xs font-bold uppercase tracking-[0.1em] text-ajmal-gold">Suitable for</dt><dd class="mt-2 text-base font-semibold leading-relaxed text-ajmal-ink">{{ product.occasion|linebreaksbr }}</dd></div>
-              {% endif %}
-            </dl>
+            <h2 id="fragrance-details-heading" class="font-display text-sf-d-md text-ajmal-ink">How it smells</h2>
+
+            {% if scent_character %}
+              <div class="mt-4">
+                <p class="eyebrow text-ajmal-gold">Scent character</p>
+                <ul class="mt-2 flex flex-wrap gap-2">
+                  {% for family in scent_character %}
+                    <li><a class="scent-chip scent-tile--{{ family.slug }}" href="{% url 'storefront:product_list' %}?scent={{ family.slug }}">{{ family.label }}</a></li>
+                  {% endfor %}
+                </ul>
+              </div>
+            {% endif %}
+
+            {% if note_layers %}
+              <ol class="notes-pyramid mt-6" aria-label="Fragrance notes, from first impression to dry-down">
+                {% for layer in note_layers %}
+                  <li class="notes-pyramid__layer">
+                    <div class="notes-pyramid__head">
+                      <span class="notes-pyramid__label">{{ layer.label }}</span>
+                      <span class="notes-pyramid__hint">{{ layer.hint }}</span>
+                    </div>
+                    <ul class="notes-pyramid__notes">
+                      {% for note in layer.notes %}<li>{{ note }}</li>{% endfor %}
+                    </ul>
+                  </li>
+                {% endfor %}
+              </ol>
+            {% endif %}
+
+            {% if concentration or product.scent_family or product.occasion %}
+              <dl class="mt-6 grid gap-x-6 gap-y-3 text-sf-sm sm:grid-cols-3">
+                {% if concentration %}
+                  <div><dt class="eyebrow text-ajmal-gold">Concentration</dt><dd class="mt-1 font-semibold text-ajmal-ink">{{ concentration }}</dd></div>
+                {% endif %}
+                {% if product.scent_family %}
+                  <div><dt class="eyebrow text-ajmal-gold">Scent family</dt><dd class="mt-1 font-semibold text-ajmal-ink">{{ product.scent_family }}</dd></div>
+                {% endif %}
+                {% if product.occasion %}
+                  <div><dt class="eyebrow text-ajmal-gold">Suitable for</dt><dd class="mt-1 font-semibold text-ajmal-ink">{{ product.occasion|linebreaksbr }}</dd></div>
+                {% endif %}
+              </dl>
+            {% endif %}
           </section>
         {% endif %}
+
+        {% comment %}
+        Phone buy bar: appears once the main buttons have scrolled above the
+        screen, and mirrors the selected option's price and action. It sits
+        inside the form, so its submit button posts the same variant and
+        quantity through the same htmx request as the main button.
+        {% endcomment %}
+        <div class="pdp-buy-bar lg:hidden" x-show="pastBuy" x-transition.opacity style="display: none;" role="region" aria-label="Quick buy">
+          <div class="min-w-0 flex-1">
+            <p class="truncate text-sf-sm font-semibold text-ajmal-ink">{{ product.display_name }}</p>
+            <p class="text-sf-sm text-ajmal-ink/80" x-text="variant.price_display">{{ default_variant.price|money }}</p>
+          </div>
+          <template x-if="variant.available_quantity > 0">
+            <button type="submit" class="btn-primary shrink-0 px-5">Add to cart</button>
+          </template>
+          <template x-if="variant.available_quantity <= 0 && variant.request_url">
+            <a :href="variant.request_url" target="_blank" rel="noopener" class="btn-primary shrink-0 px-4">Order on WhatsApp<span class="sr-only"> (opens in a new tab)</span></a>
+          </template>
+          <template x-if="variant.available_quantity <= 0 && !variant.request_url">
+            <span class="shrink-0 text-sf-sm text-sf-danger">Out of stock</span>
+          </template>
+        </div>
       </form>
     </div>
   </div>

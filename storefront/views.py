@@ -74,6 +74,7 @@ from storefront.filtering import (
     brand_facet_counts,
     filters_from_query_params,
     scent_facet_counts,
+    scent_families_for,
 )
 
 STOREFRONT_PAGE_SIZE = 24
@@ -108,6 +109,29 @@ def _split_legacy_fragrance_notes(description: str) -> tuple[dict[str, str], str
             continue
         notes[labels[match.group(1).casefold()]] = match.group(2)
     return notes, "\n".join(remaining_lines).strip()
+
+
+_NOTE_SEPARATORS = re.compile(r"[,;\r\n]+")
+
+# (label, plain-language meaning) for each note layer, top of the bottle first.
+_NOTE_LAYERS: tuple[tuple[str, str, str], ...] = (
+    ("top", "Top notes", "What you smell first"),
+    ("heart", "Heart notes", "The character after a few minutes"),
+    ("base", "Base notes", "What stays on your skin"),
+)
+
+
+def split_notes(text: str) -> list[str]:
+    """Merchant-typed notes ("Rose, Oud; Musk") as individual names, in the
+    order typed, without blanks or repeats."""
+    seen: set[str] = set()
+    notes: list[str] = []
+    for raw in _NOTE_SEPARATORS.split(text):
+        note = raw.strip().rstrip(".")
+        if note and note.casefold() not in seen:
+            seen.add(note.casefold())
+            notes.append(note)
+    return notes
 
 
 DEFAULT_SORT = "newest"
@@ -287,6 +311,19 @@ class ProductDetailView(DetailView[Product]):
         context["display_top_notes"] = product.top_notes or legacy_notes.get("top", "")
         context["display_heart_notes"] = product.heart_notes or legacy_notes.get("heart", "")
         context["display_base_notes"] = product.base_notes or legacy_notes.get("base", "")
+        layer_text = {
+            "top": context["display_top_notes"],
+            "heart": context["display_heart_notes"],
+            "base": context["display_base_notes"],
+        }
+        context["note_layers"] = [
+            {"label": label, "hint": hint, "notes": split_notes(layer_text[key])}
+            for key, label, hint in _NOTE_LAYERS
+            if split_notes(layer_text[key])
+        ]
+        context["scent_character"] = scent_families_for(
+            product.name, product.scent_family, *layer_text.values()
+        )
         context["display_description"] = description_without_legacy_notes
         context["concentration"] = (
             next(

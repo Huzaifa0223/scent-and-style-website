@@ -89,6 +89,19 @@ def _parse_scent(raw: str) -> str:
     return slug if slug in SCENT_FAMILIES_BY_SLUG else ""
 
 
+def scent_families_for(*texts: str) -> list[ScentFamily]:
+    """The families one already-loaded product belongs to, decided in Python
+    by the same case-insensitive substring rule ``scent_family_q`` applies in
+    SQL, so a family chip on a product page always leads to a listing that
+    contains that product."""
+    haystack = " ".join(texts).casefold()
+    return [
+        family
+        for family in SCENT_FAMILIES
+        if any(keyword.casefold() in haystack for keyword in family.keywords)
+    ]
+
+
 def scent_family_q(family: ScentFamily) -> Q:
     """Any keyword in any scent field. Case-insensitive substring match is
     deliberate: notes are free text typed by the merchant ("Rose, Oud,
