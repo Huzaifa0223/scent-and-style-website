@@ -132,6 +132,32 @@ complete.** P1 (Stage 14 onward) needs the human's explicit go-ahead per CLAUDE.
 
 ## Maintenance log
 
+### 2026-12-04 — Handover blueprint v2: the four no-sign-off SEO fixes (uncommitted, NOT deployed)
+
+Source: `SEO/Scent_and_Style_Developer_Handover_Blueprint_Django_v2.docx` §E.1–E.2 ("FIX NEXT · NO
+CLIENT SIGN-OFF"). No model, migration or URL change.
+- Product JSON-LD (`storefront.seo.product_json_ld`, new required `seller_name`): `brand` = the
+  perfume house (omitted, never the shop, when unset), `offers.seller` = Organization (store name +
+  home URL), `offers.itemCondition` = NewCondition, `@id` = `<url>#product`, `name` = display name.
+- Listing cards (home rails, `/products/`, categories, PDP related rail) no longer emit Product
+  JSON-LD; `_attach_json_ld` deleted. Listing pages emit one `CollectionPage`/`ItemList`
+  (`seo.collection_page_json_ld`) of the current page's products.
+- `Product.display_name` (house + name, no double prefix). PDP `<h1>` = `seo.product_heading()`:
+  display name + `concentration` variant attribute + a size only when the product has exactly one
+  variant and a value literally reads as a volume (`^\d+(\.\d+)?\s?ml$`). Nothing is guessed.
+- Homepage `<title>`/OG/Twitter title and meta description = blueprint copy. Hero H1/tagline
+  untouched (owner approval required per §E.6).
+- `test_markup_contract.py` stagger test updated as its own docstring asked once cards stopped
+  emitting `<script>`: now asserts every grid child is a `.p-card` `<a>` (equally strict).
+- Gate: 1043 passed; ruff/format/mypy strict/makemigrations clean. **4 failures pre-exist on clean
+  HEAD** (verified in a throwaway worktree): `store/tests/test_models.py` ×3 and
+  `store/tests/test_admin.py::test_admin_changelist_shows_the_singleton_row` — StoreSettings
+  singleton tests, unrelated; not yet investigated.
+- Local dev DB is 2 migrations behind (`catalog.0014`, `orders.0007` order-on-request); not applied.
+- Human tasks: validate one PDP and one category in Google Rich Results Test after deploy; owner
+  decisions in blueprint §E.6 (delivery days, COD, returns, hours, WhatsApp number, hero copy) still
+  open.
+
 ### 2026-10-13 — POS ⇄ website stock sync (`possync/`, branch `pos-sync`, NOT deployed)
 
 - New app `possync/` (reference, formula, mapping workflow, deploy + rollback runbook:

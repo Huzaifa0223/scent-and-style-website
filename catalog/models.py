@@ -289,6 +289,20 @@ class Product(TimeStampedModel):
     def effective_meta_description(self) -> str:
         return (self.meta_description or self.short_description or self.description)[:160]
 
+    @property
+    def display_name(self) -> str:
+        """Perfume house + product name ("Lattafa Khamrah"), the way people
+        search for a fragrance. Many catalogue names already start with the
+        house, so it is only prefixed when missing — "Lattafa Lattafa
+        Khamrah" would be worse than no prefix. Reads ``self.brand``; callers
+        rendering many products must ``select_related("brand")``."""
+        if self.brand is None:
+            return self.name
+        brand_name = self.brand.name.strip()
+        if not brand_name or self.name.casefold().startswith(brand_name.casefold()):
+            return self.name
+        return f"{brand_name} {self.name}"
+
     def clean(self) -> None:
         super().clean()
         subcategory = self.subcategory

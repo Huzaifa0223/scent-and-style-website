@@ -177,7 +177,7 @@
       >
         {% csrf_token %}
         {% if product.brand %}<p class="eyebrow text-sf-brass">{{ product.brand.name }}</p>{% endif %}
-        <h1 class="mt-2 font-display text-sf-d-lg font-light leading-tight text-sf-fg">{{ product.name }}</h1>
+        <h1 class="mt-2 font-display text-sf-d-lg font-light leading-tight text-sf-fg">{{ product_heading }}</h1>
         {% if store_settings.show_short_description and product.short_description %}
           <p class="mt-2 text-sf-sm text-ajmal-muted">{{ product.short_description }}</p>
         {% endif %}

@@ -1,7 +1,15 @@
 {% extends "storefront/base.html" %}
 
-{% block meta_description %}Shop {{ store_settings.name }} online — browse the full catalog, place your order, and track it every step of the way.{% endblock %}
-{% block og_description %}{% block twitter_description %}Shop {{ store_settings.name }} online — browse the full catalog, place your order, and track it every step of the way.{% endblock %}{% endblock %}
+{% comment %}
+SEO title + description from the developer handover blueprint (v2, §E.2 A) —
+listed there as a no-sign-off fix. The visible hero H1/tagline below is
+deliberately unchanged: that copy still needs the owner's approval.
+{% endcomment %}
+{% block title %}Original Branded Perfumes in Pakistan | {{ store_settings.name }}{% endblock %}
+{% block og_title %}Original Branded Perfumes in Pakistan | {{ store_settings.name }}{% endblock %}
+{% block twitter_title %}Original Branded Perfumes in Pakistan | {{ store_settings.name }}{% endblock %}
+{% block meta_description %}Discover original branded perfumes at {{ store_settings.name }}. Explore Lattafa, Rasasi, Armaf, Afnan and more. Visit our Islamabad store or shop online across Pakistan.{% endblock %}
+{% block og_description %}{% block twitter_description %}Discover original branded perfumes at {{ store_settings.name }}. Explore Lattafa, Rasasi, Armaf, Afnan and more. Visit our Islamabad store or shop online across Pakistan.{% endblock %}{% endblock %}
 
 {% block content %}
   {# Hero section — Ajmal Perfumes warm gradient (#EDE2DD → #F7F1EE → #EDE2DD) #}

@@ -119,26 +119,25 @@ def test_breadcrumb_heading_and_results_all_descend_from_the_main_shell(
 
 @pytest.mark.django_db
 def test_the_entrance_stagger_targets_cards_not_raw_child_position(client, mixed_catalogue) -> None:  # type: ignore[no-untyped-def]
-    """Regression guard for a real defect: each tile renders as *two*
-    sibling elements, because the partial emits a JSON-LD <script> before
-    its <a>. The stagger therefore counts :nth-of-type scoped to .p-card,
-    and any change back to :nth-child would silently put every delay on
-    the wrong tile and spend half the budget on invisible script tags.
+    """Regression guard for a real defect: tiles once rendered as *two*
+    sibling elements (a JSON-LD <script> before each <a>), so the stagger
+    counts :nth-of-type scoped to .p-card rather than :nth-child, which put
+    every delay on the wrong tile.
 
-    Asserted at the markup level, where the interleaving is visible: if a
-    future change stops emitting the script, or wraps each card in a div,
-    the CSS selector's assumption changes and this should be revisited.
+    Cards no longer emit that <script> (Product JSON-LD moved off listing
+    pages, handover blueprint v2 §E.2 D), so every grid child must now be a
+    card <a>: that is what makes the n-th <a> the n-th card. If a future
+    change interleaves another <a> or wraps each card in a div, this fails
+    and the selector in static/css/input.css has to be revisited.
     """
     document = _listing(client)
     grid = with_class(document, "grid-stagger")[0]
 
-    child_tags = [child.name for child in grid.children if hasattr(child, "name")]
+    children = [child for child in grid.children if hasattr(child, "name") and child.name]
 
-    assert child_tags.count("a") == 5
-    assert "script" in child_tags, (
-        "cards no longer emit a sibling <script>; the stagger's :nth-of-type "
-        "scoping in static/css/input.css was chosen for that interleaving"
-    )
+    assert len(children) == 5
+    assert [child.name for child in children] == ["a"] * 5
+    assert all("p-card" in classes(child) for child in children)
 
 
 @pytest.mark.django_db

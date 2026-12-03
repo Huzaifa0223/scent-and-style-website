@@ -1,25 +1,22 @@
 {% load money %}
-{% load jsonld %}
 {% comment %}
 One product tile — grid on the listing page, featured rail on the home
 page. `product` needs `display_price`/`has_price_range` (with_pricing())
 and `primary_image_list` (the Prefetch(to_attr=...) pattern) already
-annotated by the caller's queryset. `product.json_ld` is attached by the
-calling view (ProductListView/HomeView), not computed here — see the
-module docstring in storefront/seo.py for why this partial must never
-reach into product.variants.all()/product.images.all() itself: it's
-already been fed a prefetched queryset shaped differently on the listing
-page than on the home page's rails, and the caller is the only one who
-knows which shape it actually is this render.
+annotated by the caller's queryset. This partial must never reach into
+product.variants.all()/product.images.all() itself: it's fed a prefetched
+queryset shaped differently on the listing page than on the home page's
+rails, and the caller is the only one who knows which shape it is.
+
+No Product JSON-LD here: Product rich-result markup belongs on the single
+product page only. Listing pages describe their cards with one
+CollectionPage/ItemList block instead (storefront.seo).
 
 Presentation lives in .p-card* (static/css/input.css), not as utility
 strings here, because this markup renders in two different grids and the
 tile must look identical in both. `group` stays inline: Tailwind cannot
 @apply a marker class, so it can't live in .p-card.
 {% endcomment %}
-{% if product.json_ld %}
-  <script type="application/ld+json">{{ product.json_ld|ld_json }}</script>
-{% endif %}
 <a href="{% url 'storefront:product_detail' product.slug %}" class="p-card group">
   <div class="p-card__media" x-data="{ loaded: false }">
     {% with product.primary_image_list.0 as image %}

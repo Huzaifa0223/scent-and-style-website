@@ -10,6 +10,7 @@
 
 {% block extra_head %}
   <script type="application/ld+json">{{ breadcrumb_jsonld|ld_json }}</script>
+  <script type="application/ld+json">{{ collection_jsonld|ld_json }}</script>
 {% endblock %}
 
 {% block content %}

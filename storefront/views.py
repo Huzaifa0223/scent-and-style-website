@@ -107,36 +107,6 @@ DEFAULT_SORT = "newest"
 PRODUCT_REVIEW_RATE_LIMIT = RateLimitPolicy(max_attempts=5, window_seconds=3600)
 
 
-def _attach_json_ld(products: list[Product], *, request: HttpRequest) -> None:
-    """Sets a plain, non-model ``.json_ld`` attribute on each product for
-    ``_product_card.html`` to render — the same idiom Django's own
-    ``Prefetch(to_attr=...)`` already uses on these exact querysets
-    (``primary_image_list``). Must run *after* the queryset is fully
-    evaluated (a paginated list, not a lazy queryset) so this is one pass
-    over already-fetched Python objects, not a trigger for N+1: each
-    product's ``.default_variant`` and ``.primary_image_list`` both read
-    prefetch caches the caller's own queryset already populated, per
-    ``storefront.seo``'s own module docstring.
-
-    ``StoreSettings.load()`` is called exactly once here, outside the
-    loop, for the same reason — this project's cache is the database
-    cache backend, so calling it per card would be a real query per
-    card, not a free hit. Caught by re-running the Stage 6 listing/home
-    ``assertNumQueries`` guards right after this function was first
-    wired in, not discovered later.
-    """
-    currency = StoreSettings.load().currency
-    for product in products:
-        # primary_image_list is Prefetch(to_attr=...)'s runtime-only
-        # attribute — django-stubs can't see it statically, same as every
-        # other to_attr access in this codebase.
-        image_list: list[ProductImage] = product.primary_image_list  # type: ignore[attr-defined]
-        primary_image = image_list[0] if image_list else None
-        product.json_ld = seo.product_json_ld(  # type: ignore[attr-defined]
-            product, request=request, primary_image=primary_image, currency=currency
-        )
-
-
 class ProductListView(ListView[Product]):
     """Serves both ``/products/`` (no category constraint) and
     ``/category/<slug>/`` (the category comes from the URL, not the query
@@ -210,7 +180,6 @@ class ProductListView(ListView[Product]):
             + sum(len(values) for values in self.filters.attribute_groups.values())
         )
 
-        _attach_json_ld(context["products"], request=self.request)
         breadcrumb_items = [("Home", reverse("storefront:home"))]
         if context["category"] is not None:
             breadcrumb_items.append(
@@ -218,6 +187,16 @@ class ProductListView(ListView[Product]):
             )
         else:
             breadcrumb_items.append(("All Products", reverse("storefront:product_list")))
+        listing_name, listing_url = breadcrumb_items[-1]
+        context["collection_jsonld"] = seo.collection_page_json_ld(
+            request=self.request,
+            name=listing_name,
+            url=listing_url,
+            items=[
+                (product.display_name, product.get_absolute_url())
+                for product in context["products"]
+            ],
+        )
         context["breadcrumb_jsonld"] = seo.breadcrumb_json_ld(
             request=self.request, items=breadcrumb_items
         )
@@ -445,7 +424,6 @@ class ProductDetailView(DetailView[Product]):
                 ).order_by("-created_at", "name")[:remaining_slots]
             )
         context["related_products"] = related_products
-        _attach_json_ld(context["related_products"], request=self.request)
 
         context["primary_image_url"] = (
             self.request.build_absolute_uri(primary_image.full_webp.url)
@@ -462,7 +440,18 @@ class ProductDetailView(DetailView[Product]):
             product,
             request=self.request,
             primary_image=primary_image,
-            currency=StoreSettings.load().currency,
+            currency=store_settings.currency,
+            seller_name=store_settings.name,
+        )
+        only_variant_values = (
+            [vav.value.value for vav in variants[0].variant_attribute_values.all()]
+            if len(variants) == 1
+            else []
+        )
+        context["product_heading"] = seo.product_heading(
+            product,
+            concentration=context["concentration"],
+            variant_values=only_variant_values,
         )
         breadcrumb_items = [("Home", reverse("storefront:home"))]
         if product.category is not None:
@@ -566,18 +555,19 @@ class HomeView(ListView[Product]):
     @staticmethod
     def _with_primary_image(queryset: ProductQuerySet) -> ProductQuerySet:
         # Also prefetches variants (with_available_quantity(), the same
-        # annotation the listing page uses) — needed for
-        # Product.default_variant, which _attach_json_ld() below reads
-        # per card. Added alongside Stage 12's JSON-LD work specifically
-        # so both rails on this page get the same per-card structured
-        # data the listing page does, not a silently inconsistent subset.
-        return queryset.with_pricing().prefetch_related(
-            Prefetch(
-                "images",
-                queryset=ProductImage.objects.filter(is_primary=True),
-                to_attr="primary_image_list",
-            ),
-            Prefetch("variants", queryset=ProductVariant.objects.with_available_quantity()),
+        # annotation the listing page uses), so a card reading
+        # Product.default_variant never costs a query per tile.
+        return (
+            queryset.with_pricing()
+            .select_related("brand")
+            .prefetch_related(
+                Prefetch(
+                    "images",
+                    queryset=ProductImage.objects.filter(is_primary=True),
+                    to_attr="primary_image_list",
+                ),
+                Prefetch("variants", queryset=ProductVariant.objects.with_available_quantity()),
+            )
         )
 
     def get_queryset(self) -> QuerySet[Product]:
@@ -606,6 +596,4 @@ class HomeView(ListView[Product]):
         context["new_arrivals"] = list(
             self._with_primary_image(new_arrivals).order_by("-created_at")[:HOME_SECTION_SIZE]
         )
-        _attach_json_ld(context["featured_products"], request=self.request)
-        _attach_json_ld(context["new_arrivals"], request=self.request)
         return context

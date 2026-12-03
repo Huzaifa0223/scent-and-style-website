@@ -11,15 +11,51 @@ didn't happen to prefetch under that exact name.
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from django.http import HttpRequest
+from django.urls import reverse
 
 from catalog.models import Product, ProductImage
 
+# A variant attribute value only counts as a verified bottle size when it
+# literally reads like one ("100ml", "7.5 ML"). Variant attributes are a
+# free vocabulary the merchant defines, so a slug-based lookup would guess;
+# matching the value itself means the heading never shows a colour or a
+# gift-set label as if it were a size.
+_SIZE_VALUE_RE = re.compile(r"^\d+(?:\.\d+)?\s?ml$", re.IGNORECASE)
+
+_NEW_CONDITION = "https://schema.org/NewCondition"
+
+
+def product_heading(product: Product, *, concentration: str, variant_values: list[str]) -> str:
+    """The PDP ``<h1>``: perfume house + name + concentration + size, the
+    pattern searchers actually type ("Riiffs Veloce EDP 100ml").
+
+    Each part is added only when the catalogue has a verified value for it,
+    and skipped when the product name already contains it — merchants often
+    type the size or concentration into the name itself, and repeating it
+    ("Veloce 100ml 100ml") reads as a defect. ``variant_values`` must come
+    from the product's *only* variant: a product sold in several sizes has
+    no single size to state, so the caller passes ``[]`` for those.
+    """
+    parts = [product.display_name]
+    name_folded = product.display_name.casefold()
+    size = next((value for value in variant_values if _SIZE_VALUE_RE.match(value.strip())), "")
+    for extra in (concentration.strip(), size.strip()):
+        if extra and extra.casefold() not in name_folded:
+            parts.append(extra)
+    return " ".join(parts)
+
 
 def product_json_ld(
-    product: Product, *, request: HttpRequest, primary_image: ProductImage | None, currency: str
+    product: Product,
+    *,
+    request: HttpRequest,
+    primary_image: ProductImage | None,
+    currency: str,
+    seller_name: str,
 ) -> dict[str, Any] | None:
     """§34: "offers... driven off the default variant" — always a single
     ``Offer`` priced off ``product.default_variant``, never an
@@ -46,6 +82,13 @@ def product_json_ld(
     written this way, caught by re-running the Stage 6 listing/home
     ``assertNumQueries`` guards immediately after wiring this in, not
     discovered later.
+
+    ``brand`` is the perfume house (Lattafa, Rasasi…) and ``seller`` is the
+    shop: Google's merchant-listing guidance treats ``brand`` as the
+    manufacturer, so putting the store name there would tell it this shop
+    makes the perfume. A product with no brand set gets no ``brand`` key at
+    all rather than a fallback — the store is never the manufacturer.
+    Everything sold is new stock, hence the fixed ``NewCondition``.
     """
     variant = product.default_variant
     if variant is None:
@@ -55,7 +98,8 @@ def product_json_ld(
     data: dict[str, Any] = {
         "@context": "https://schema.org/",
         "@type": "Product",
-        "name": product.name,
+        "@id": f"{product_url}#product",
+        "name": product.display_name,
         "sku": variant.sku,
         "url": product_url,
         "offers": {
@@ -67,14 +111,51 @@ def product_json_ld(
                 if variant.available_quantity > 0  # type: ignore[attr-defined]
                 else "https://schema.org/OutOfStock"
             ),
+            "itemCondition": _NEW_CONDITION,
             "url": product_url,
+            "seller": {
+                "@type": "Organization",
+                "name": seller_name,
+                "url": request.build_absolute_uri(reverse("storefront:home")),
+            },
         },
     }
+    if product.brand is not None:
+        data["brand"] = {"@type": "Brand", "name": product.brand.name}
     if product.short_description:
         data["description"] = product.short_description
     if primary_image is not None:
         data["image"] = request.build_absolute_uri(primary_image.full_webp.url)
     return data
+
+
+def collection_page_json_ld(
+    *, request: HttpRequest, name: str, url: str, items: list[tuple[str, str]]
+) -> dict[str, Any]:
+    """Listing pages describe themselves as a ``CollectionPage`` whose main
+    entity is an ``ItemList`` of links — not one ``Product`` block per card.
+    Google's Product rich results are for a page about a single product;
+    repeating full Product markup for every tile on a category page is the
+    pattern its guidance says not to use. ``items`` is the current page's
+    ordered ``(name, url)`` list, so page 2 lists page 2's products."""
+    return {
+        "@context": "https://schema.org/",
+        "@type": "CollectionPage",
+        "name": name,
+        "url": request.build_absolute_uri(url),
+        "mainEntity": {
+            "@type": "ItemList",
+            "itemListElement": [
+                {
+                    "@type": "ListItem",
+                    "position": index,
+                    "name": item_name,
+                    "url": request.build_absolute_uri(item_url),
+                }
+                for index, (item_name, item_url) in enumerate(items, start=1)
+            ],
+        },
+    }
 
 
 def breadcrumb_json_ld(*, request: HttpRequest, items: list[tuple[str, str]]) -> dict[str, Any]:
