@@ -2,10 +2,17 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Typography (design refresh, Dec 2026). The previous stack named Futura /
+   Avenir Next / Montserrat first, none of which ship on Windows or Android, so
+   nearly every visitor got Arial. Both faces are now self-hosted:
+   - Jost: geometric sans in the Futura tradition, for all running text and UI.
+   - Cormorant Garamond: high-contrast serif for headings and brand moments.
+   Inline elements inherit (Tailwind preflight already sets inherit on form
+   controls), so an <em> inside a heading keeps the heading face. */
 @layer base {
   html,
   body {
-    font-family: "Futura", "Avenir Next", "Montserrat", "Helvetica Neue", "Arial", sans-serif;
+    font-family: "Jost", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
     font-weight: 400;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -13,42 +20,43 @@
 
   h1,
   h2,
-  h3,
+  h3 {
+    font-family: "Cormorant Garamond", "Times New Roman", Georgia, serif;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+  }
+
   h4,
   h5,
   h6 {
-    font-family: "Futura", "Avenir Next", "Montserrat", "Helvetica Neue", "Arial", sans-serif;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-  }
-
-  p,
-  span,
-  a,
-  label,
-  input,
-  textarea,
-  select,
-  button,
-  li,
-  small,
-  strong,
-  em {
-    font-family: "Futura", "Avenir Next", "Montserrat", "Helvetica Neue", "Arial", sans-serif;
-    font-weight: 400;
+    font-family: "Jost", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    font-weight: 600;
   }
 }
 
 @layer utilities {
+  /* Display face. Weight is pinned to 500 because templates still carry
+     font-light from the old design, and Cormorant at 300 is too thin to read
+     on a phone. Italic is left to each template's own `italic` class. */
   .font-display,
-  .font-gambetta,
+  .font-gambetta {
+    font-family: "Cormorant Garamond", "Times New Roman", Georgia, serif !important;
+    font-weight: 500 !important;
+    letter-spacing: -0.005em;
+  }
+
   .font-satoshi,
   .font-tajawal {
-    font-family: "Futura", "Avenir Next", "Montserrat", "Helvetica Neue", "Arial", sans-serif !important;
-    font-weight: 700 !important;
-    font-style: normal !important;
-    letter-spacing: -0.02em;
+    font-family: "Jost", "Segoe UI", "Helvetica Neue", Arial, sans-serif !important;
   }
+}
+
+@font-face {
+  font-family: "Jost";
+  src: url("../fonts/Jost-Variable-latin.woff2") format("woff2");
+  font-weight: 300 700;
+  font-style: normal;
+  font-display: swap;
 }
 
 /* Self-hosted (static/fonts/) — never a Google Fonts CDN request, same
@@ -94,7 +102,7 @@
 @font-face {
   font-family: "Cormorant Garamond";
   src: url("../fonts/CormorantGaramond-Roman.woff2") format("woff2");
-  font-weight: 400;
+  font-weight: 400 700;
   font-style: normal;
   font-display: swap;
 }
@@ -102,71 +110,10 @@
 @font-face {
   font-family: "Cormorant Garamond";
   src: url("../fonts/CormorantGaramond-Italic.woff2") format("woff2");
-  font-weight: 300;
+  font-weight: 300 700;
   font-style: italic;
   font-display: swap;
 }
-
-/* Ajmal Perfumes design system fonts (Stage: design overhaul).
-   Satoshi — body copy, modern sans-serif (fontshare.com, SIL OFL).
-   Gambetta — display/headings, serif italic emphasis (fontshare.com, SIL OFL).
-   Tajawal — supporting script runs and fallback for Arabic (Google Fonts, OFL).
-   All three are self-hosted to avoid CDN requests (CLAUDE.md §36 rationale).
-*/
-@font-face {
-  font-family: "Satoshi";
-  src: url("../fonts/IBMPlexSans-Regular.woff2") format("woff2");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Satoshi";
-  src: url("../fonts/IBMPlexSans-SemiBold.woff2") format("woff2");
-  font-weight: 600;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Gambetta";
-  src: url("../fonts/CormorantGaramond-Roman.woff2") format("woff2");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Gambetta";
-  src: url("../fonts/CormorantGaramond-Italic.woff2") format("woff2");
-  font-weight: 500;
-  font-style: italic;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Tajawal";
-  src: url("../fonts/IBMPlexSans-Regular.woff2") format("woff2");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Tajawal";
-  src: url("../fonts/IBMPlexSans-SemiBold.woff2") format("woff2");
-  font-weight: 600;
-  font-style: normal;
-  font-display: swap;
-}
-
-/* Note on Gambetta italic: The spec uses Gambetta for "italic" display text
-   (headlines with personality). Gambetta-Regular is loaded at font-weight 500
-   font-style italic to serve this role, since the typeface's upright is used
-   for branding only. This pairing (normal weight, italic styling) gives the
-   visual weight of a semi-bold italic without committing to a dedicated italic
-   file — the browser synthesizes the angle. */
 
 /* ---------------------------------------------------------------------
    Structure primitives (storefront polish pass).

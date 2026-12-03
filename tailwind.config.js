@@ -98,13 +98,13 @@ module.exports = {
         "sf-line": { DEFAULT: "#D8A448", strong: "#C9973D", gold: "rgba(216, 164, 72, 0.50)" },
       },
       fontFamily: {
-        sans: ["Futura", "Avenir Next", "Montserrat", "Helvetica Neue", "Arial", "sans-serif"],
-        mono: ["Futura", "Avenir Next", "Montserrat", "Helvetica Neue", "Arial", "sans-serif"],
-        // Whole-site typography now follows a clean Futura-style sans stack.
-        // Headings remain bold and body text remains regular weight across the storefront.
-        satoshi: ["Futura", "Avenir Next", "Montserrat", "Helvetica Neue", "Arial", "sans-serif"],
-        gambetta: ["Futura", "Avenir Next", "Montserrat", "Helvetica Neue", "Arial", "sans-serif"],
-        tajawal: ["Futura", "Avenir Next", "Montserrat", "Helvetica Neue", "Arial", "sans-serif"],
+        // Self-hosted faces, declared in static/css/input.css.
+        sans: ["Jost", "Segoe UI", "Helvetica Neue", "Arial", "sans-serif"],
+        mono: ["Plex Mono", "ui-monospace", "Consolas", "monospace"],
+        display: ["Cormorant Garamond", "Times New Roman", "Georgia", "serif"],
+        satoshi: ["Jost", "Segoe UI", "Helvetica Neue", "Arial", "sans-serif"],
+        gambetta: ["Cormorant Garamond", "Times New Roman", "Georgia", "serif"],
+        tajawal: ["Jost", "Segoe UI", "Helvetica Neue", "Arial", "sans-serif"],
       },
       fontSize: {
         xs: ["0.75rem", { lineHeight: "1.1rem" }],
