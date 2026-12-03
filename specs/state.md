@@ -132,6 +132,29 @@ complete.** P1 (Stage 14 onward) needs the human's explicit go-ahead per CLAUDE.
 
 ## Maintenance log
 
+### 2026-12-04 — Design refresh: fonts, homepage, shop-by-scent (committed, NOT deployed)
+
+Owner approved the upgrade plan ("do your best"). Commits `fe84a92` (fonts) and `dc1c646`
+(homepage + scent filter); the SEO fixes below are `44bfe36`.
+- **Fonts:** every token named Futura first, which Windows/Android lack, so visitors saw Arial.
+  Now self-hosted Jost (body, OFL, `static/fonts/LICENSE-Jost.txt`) + vendored Cormorant
+  Garamond (headings, variable weight range). Inline-element font override removed.
+- **Homepage:** real shop photo hero (blueprint H1, preload, width/height), trust strip,
+  shop-by-scent tiles, "Featured fragrances" (bestseller wording removed), ScentIQ band (behind
+  `NOOR_PUBLIC_LINKS`), gifts band (price chips + gift category matched by slug or name), visit
+  section from `StoreSettings` + Google Maps directions link. Opening hours not shown: not on the
+  live site and not supplied.
+- **`?scent=` on `/products/`** (query param, no new URL): `core.config.SCENT_FAMILIES` keyword
+  match over name/scent_family/notes; one aggregate count query; unknown values ignored. Tile
+  colour classes live outside `@layer` because template-built class names are purged otherwise.
+- **Photos:** owner sent 10; only 3 are real photographs (`static/img/home/*.webp`, EXIF
+  stripped). The other 7 are AI renders with garbled labels and fake watch-brand dials; not used.
+  Palette unchanged pending the owner's colour choice.
+- Local dev DB migrated (`catalog.0014`, `store.0007`) and its placeholder products given notes
+  for screenshots; StoreSettings address/phone set to the live public values.
+- Gate: 1056 passed, ruff/format/mypy/makemigrations clean; same 4 pre-existing StoreSettings
+  failures. Checked visually in headless Chrome at 1366px and 500px (Chrome's minimum width).
+
 ### 2026-12-04 — Handover blueprint v2: the four no-sign-off SEO fixes (uncommitted, NOT deployed)
 
 Source: `SEO/Scent_and_Style_Developer_Handover_Blueprint_Django_v2.docx` §E.1–E.2 ("FIX NEXT · NO
