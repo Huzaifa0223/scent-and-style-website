@@ -26,6 +26,17 @@ from catalog.models import (
     ProductVariant,
     VariantAttributeValue,
 )
+from core.config import SCENT_FAMILIES, SCENT_FAMILIES_BY_SLUG, ScentFamily
+
+# Product fields a scent-family keyword is matched against. All live on
+# Product itself, so the filter is a plain WHERE with no join and no fan-out.
+_SCENT_FIELDS: tuple[str, ...] = (
+    "name",
+    "scent_family",
+    "top_notes",
+    "heart_notes",
+    "base_notes",
+)
 
 
 class BrandFacetRow(TypedDict):
@@ -36,6 +47,11 @@ class BrandFacetRow(TypedDict):
 
 class AttributeFacetRow(TypedDict):
     value: AttributeValue
+    count: int
+
+
+class ScentFacetRow(TypedDict):
+    family: ScentFamily
     count: int
 
 
@@ -50,6 +66,8 @@ class ListingFilters:
     brand_slug: str = ""
     price_min: Decimal | None = None
     price_max: Decimal | None = None
+    # A key of core.config.SCENT_FAMILIES_BY_SLUG, or "" for no scent filter.
+    scent_slug: str = ""
     # {AttributeDefinition.slug: [AttributeValue.slug, ...]} — AND across
     # keys (different attributes), OR within a key's list (same attribute).
     attribute_groups: dict[str, list[str]] = field(default_factory=dict)
@@ -62,6 +80,24 @@ def _parse_decimal(raw: str) -> Decimal | None:
         return Decimal(raw)
     except InvalidOperation:
         return None
+
+
+def _parse_scent(raw: str) -> str:
+    """An unknown family is dropped rather than matched as free text, so a
+    hand-edited URL can't turn the listing into an arbitrary text search."""
+    slug = raw.strip().lower()
+    return slug if slug in SCENT_FAMILIES_BY_SLUG else ""
+
+
+def scent_family_q(family: ScentFamily) -> Q:
+    """Any keyword in any scent field. Case-insensitive substring match is
+    deliberate: notes are free text typed by the merchant ("Rose, Oud,
+    Musk"), not a controlled vocabulary."""
+    condition = Q()
+    for keyword in family.keywords:
+        for field_name in _SCENT_FIELDS:
+            condition |= Q(**{f"{field_name}__icontains": keyword})
+    return condition
 
 
 def filters_from_query_params(params: QueryDict, *, category_slug: str = "") -> ListingFilters:
@@ -81,6 +117,7 @@ def filters_from_query_params(params: QueryDict, *, category_slug: str = "") -> 
         brand_slug=params.get("brand", "").strip(),
         price_min=_parse_decimal(params.get("price_min", "").strip()),
         price_max=_parse_decimal(params.get("price_max", "").strip()),
+        scent_slug=_parse_scent(params.get("scent", "")),
         attribute_groups=attribute_groups,
     )
 
@@ -102,6 +139,9 @@ def apply_filters(
 
     if filters.brand_slug and exclude != "brand":
         queryset = queryset.filter(brand__slug=filters.brand_slug)
+
+    if filters.scent_slug and exclude != "scent":
+        queryset = queryset.filter(scent_family_q(SCENT_FAMILIES_BY_SLUG[filters.scent_slug]))
 
     if (filters.price_min is not None or filters.price_max is not None) and exclude != "price":
         price_match = ProductVariant.objects.filter(product=OuterRef("pk"), is_active=True)
@@ -135,6 +175,23 @@ def brand_facet_counts(
         .order_by("brand__name")
     )
     return cast(list[BrandFacetRow], list(rows))
+
+
+def scent_facet_counts(
+    base_queryset: ProductQuerySet, filters: ListingFilters
+) -> list[ScentFacetRow]:
+    """Every family counted in one aggregate query (conditional ``Count``
+    per family) against the other active filters. Families with no matching
+    products are left out, so the homepage never shows an empty tile."""
+    queryset = apply_filters(base_queryset, filters, exclude="scent")
+    totals = queryset.aggregate(
+        **{family.slug: Count("pk", filter=scent_family_q(family)) for family in SCENT_FAMILIES}
+    )
+    return [
+        {"family": family, "count": totals[family.slug]}
+        for family in SCENT_FAMILIES
+        if totals[family.slug]
+    ]
 
 
 def attribute_facet_counts(

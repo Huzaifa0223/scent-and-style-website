@@ -27,8 +27,11 @@
       </ol>
     </nav>
     <h1 class="font-display text-sf-d-lg font-light text-sf-fg">
-      {% if category %}{{ category.name }}{% else %}All Products{% endif %}
+      {% if category %}{{ category.name }}{% elif current_scent %}{{ current_scent.label }} fragrances{% else %}All Products{% endif %}
     </h1>
+    {% if current_scent and not category %}
+      <p class="mt-1 text-sf-sm text-sf-fg-muted">{{ current_scent.blurb }}. <a href="{% url 'storefront:product_list' %}" class="underline decoration-sf-brass underline-offset-4 hover:text-sf-brass">See all perfumes</a></p>
+    {% endif %}
     <p class="mt-1 text-sf-sm text-sf-fg-dim">{{ page_obj.paginator.count }} product{{ page_obj.paginator.count|pluralize }}</p>
 
     {% comment %}

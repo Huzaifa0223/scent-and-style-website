@@ -9,6 +9,7 @@ not what the business does.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import Final
 
 STORE_SETTINGS_CACHE_KEY: Final[str] = "store:settings:singleton"
@@ -62,3 +63,58 @@ BACKUP_MEDIA_MIRROR_PREFIX: Final[str] = "backups/media-mirror/"
 # data (afnn/Afnan typo, EDP-9PM-100 partial-SKU-in-a-longer-SKU cases)
 # before being locked in — see search/tests/test_backend.py.
 PG_TRGM_WORD_SIMILARITY_THRESHOLD: Final[float] = 0.6
+
+
+@dataclass(frozen=True)
+class ScentFamily:
+    """One "Shop by scent" entry. ``keywords`` are matched case-insensitively
+    against a product's name, scent family and top/heart/base notes, so a
+    product belongs to every family whose words appear in its own record.
+    Nothing is assigned by hand, which is why a family with no matching
+    products is simply not shown rather than shown empty."""
+
+    slug: str
+    label: str
+    blurb: str
+    keywords: tuple[str, ...]
+
+
+# The five families the owner named as the store's range (handover blueprint
+# §1.2: oud/woody, fresh/aquatic, sweet/vanilla, floral, oriental/spicy).
+# Order is display order on the homepage and in the listing filter.
+SCENT_FAMILIES: Final[tuple[ScentFamily, ...]] = (
+    ScentFamily(
+        slug="oud",
+        label="Oud & Woody",
+        blurb="Rich, smoky, resinous",
+        keywords=("oud", "agarwood", "woody", "sandalwood", "cedar", "vetiver"),
+    ),
+    ScentFamily(
+        slug="fresh",
+        label="Fresh & Aquatic",
+        blurb="Clean, citrus, sea air",
+        keywords=("fresh", "aquatic", "marine", "citrus", "sea notes", "grapefruit"),
+    ),
+    ScentFamily(
+        slug="sweet",
+        label="Sweet & Vanilla",
+        blurb="Warm, creamy, gourmand",
+        keywords=("vanilla", "sweet", "gourmand", "caramel", "praline", "tonka"),
+    ),
+    ScentFamily(
+        slug="floral",
+        label="Floral",
+        blurb="Rose, jasmine, soft petals",
+        keywords=("floral", "rose", "jasmine", "tuberose", "peony", "orange blossom"),
+    ),
+    ScentFamily(
+        slug="spicy",
+        label="Oriental & Spicy",
+        blurb="Saffron, amber, incense",
+        keywords=("oriental", "spicy", "saffron", "amber", "incense", "cinnamon"),
+    ),
+)
+
+SCENT_FAMILIES_BY_SLUG: Final[dict[str, ScentFamily]] = {
+    family.slug: family for family in SCENT_FAMILIES
+}

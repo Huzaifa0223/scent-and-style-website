@@ -1,9 +1,10 @@
 {% extends "storefront/base.html" %}
+{% load static phone noor %}
 
 {% comment %}
 SEO title + description from the developer handover blueprint (v2, §E.2 A) —
-listed there as a no-sign-off fix. The visible hero H1/tagline below is
-deliberately unchanged: that copy still needs the owner's approval.
+listed there as a no-sign-off fix. Hero H1 and CTAs follow the blueprint's
+draft copy (§2.2), approved by the owner on 4 Dec 2026 ("do your best").
 {% endcomment %}
 {% block title %}Original Branded Perfumes in Pakistan | {{ store_settings.name }}{% endblock %}
 {% block og_title %}Original Branded Perfumes in Pakistan | {{ store_settings.name }}{% endblock %}
@@ -11,147 +12,109 @@ deliberately unchanged: that copy still needs the owner's approval.
 {% block meta_description %}Discover original branded perfumes at {{ store_settings.name }}. Explore Lattafa, Rasasi, Armaf, Afnan and more. Visit our Islamabad store or shop online across Pakistan.{% endblock %}
 {% block og_description %}{% block twitter_description %}Discover original branded perfumes at {{ store_settings.name }}. Explore Lattafa, Rasasi, Armaf, Afnan and more. Visit our Islamabad store or shop online across Pakistan.{% endblock %}{% endblock %}
 
+{% block og_image %}
+  <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'img/home/shop-front-1280.webp' %}" />
+{% endblock %}
+
+{% block extra_head %}
+  {# The hero photo is the LCP element: preload exactly the file the browser will pick. #}
+  <link rel="preload" as="image" type="image/webp" fetchpriority="high"
+        imagesrcset="{% static 'img/home/shop-front-768.webp' %} 768w, {% static 'img/home/shop-front-1280.webp' %} 1280w"
+        imagesizes="100vw" />
+{% endblock %}
+
 {% block content %}
-  {# Hero section — Ajmal Perfumes warm gradient (#EDE2DD → #F7F1EE → #EDE2DD) #}
-  <section class="hero-atmosphere hero-atmosphere--dark relative overflow-hidden bg-ajmal-ink text-ajmal-cream">
-    <div class="hero-atmosphere__glow pointer-events-none absolute inset-0" aria-hidden="true"></div>
-    <div class="hero-atmosphere__ribbon hero-atmosphere__ribbon--one pointer-events-none absolute" aria-hidden="true"></div>
-    <div class="hero-atmosphere__ribbon hero-atmosphere__ribbon--two pointer-events-none absolute" aria-hidden="true"></div>
-    <div class="hero-atmosphere__grain pointer-events-none absolute inset-0" aria-hidden="true"></div>
-    <div class="hero-atmosphere__icon hero-atmosphere__icon--perfume pointer-events-none absolute" aria-hidden="true">
-      <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M27 18h11v8H27z" />
-        <path d="M29 13h7v5h-7zM36 13h8M44 13l6-3M44 16h8M44 19l6 3" />
-        <path d="M24 26h17l5 9v17c0 2-2 4-4 4H22c-2 0-4-2-4-4V35l6-9Z" />
-        <path d="M18 37h28" />
-        <path d="M32 35c-5 3-7 7-6 11 1 5 5 7 8 5 3-2 3-6 0-8-3-2-6 0-6 3 0 3 3 5 6 4 4-1 6-5 4-9-1-3-3-5-6-6Z" />
-        <circle cx="32" cy="43" r="2" />
-      </svg>
-    </div>
-    <div class="hero-atmosphere__icon hero-atmosphere__icon--sunglasses pointer-events-none absolute" aria-hidden="true">
-      <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M8 30c5-5 12-6 21-2 2 1 4 1 6 0 9-4 16-3 21 2l-3 14c-1 4-4 6-8 6h-5c-5 0-8-4-9-9-1 5-4 9-9 9h-5c-4 0-7-2-8-6L8 30Z" />
-        <path d="M8 30h12M44 30h12M35 30h-6" />
-      </svg>
-    </div>
-    <div class="hero-atmosphere__icon hero-atmosphere__icon--watch pointer-events-none absolute" aria-hidden="true">
-      <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M27 8h10l2 12H25l2-12ZM27 44h10l2 12H25l2-12Z" />
-        <rect x="20" y="19" width="24" height="26" rx="7" />
-        <circle cx="32" cy="32" r="7" />
-        <path d="M32 28v5l3 2" />
-      </svg>
-    </div>
-    <div class="shell relative grid items-center gap-10 py-16 sm:py-24 lg:grid-cols-[minmax(0,1fr)_minmax(320px,0.85fr)] lg:gap-16 lg:py-28">
+  {% comment %}
+  Homepage order (design refresh, Dec 2026): a real photo of the shop first,
+  then reasons to trust it, then three ways in (scent, featured, ScentIQ),
+  then brands/new arrivals/gifts, and the shop itself last. Every photo here
+  is a real photograph of the store; AI renders were deliberately not used on
+  a site whose promise is original products.
+  {% endcomment %}
+
+  <section class="home-hero relative isolate overflow-hidden bg-ajmal-ink text-ajmal-cream" aria-labelledby="home-hero-heading">
+    <img
+      src="{% static 'img/home/shop-front-1280.webp' %}"
+      srcset="{% static 'img/home/shop-front-768.webp' %} 768w, {% static 'img/home/shop-front-1280.webp' %} 1280w"
+      sizes="100vw"
+      width="1280"
+      height="714"
+      alt="The {{ store_settings.name }} perfume counter at Aura Square, F-11 Markaz, Islamabad, with shelves of boxed fragrances"
+      fetchpriority="high"
+      class="home-hero__photo absolute inset-0 -z-10 h-full w-full object-cover"
+    />
+    <div class="home-hero__shade absolute inset-0 -z-10" aria-hidden="true"></div>
+    <div class="shell flex min-h-[32rem] flex-col justify-end py-12 sm:min-h-[36rem] sm:py-16 lg:justify-center lg:py-24">
       <div class="max-w-xl">
-        <p data-reveal class="hero-brand-mark font-gambetta text-sf-d-sm italic font-medium tracking-[0.16em] text-ajmal-gold">{{ store_settings.name }}</p>
-        <h1 data-reveal class="mt-3 font-gambetta text-sf-d-xl italic font-light leading-[1.05] text-ajmal-cream sm:text-sf-d-2xl">
-          {% comment %}
-          A literal space before <br> — without it, the accessible name
-          (and any text extraction) concatenates to "wornclose", since a
-          <br> contributes no text of its own. Found by a live audit;
-          trailing whitespace before a forced break has no visual effect.
-          {% endcomment %}
-          Fragrance, worn <br /><em class="italic text-ajmal-gold">close to you</em>
+        <p class="eyebrow text-ajmal-gold">Aura Square · F-11 Markaz · Islamabad</p>
+        <h1 id="home-hero-heading" class="mt-3 font-display text-sf-d-xl leading-[1.04] text-ajmal-cream sm:text-sf-d-2xl">
+          Discover original branded perfumes <em class="italic text-ajmal-gold">at {{ store_settings.name }}</em>
         </h1>
-        <p data-reveal class="mt-4 max-w-[30ch] text-sf-lede text-ajmal-cream/70">
-          Browse the full catalog, order in a few taps, and confirm on WhatsApp — no card needed.
+        <p class="mt-4 max-w-[38ch] text-sf-lede text-ajmal-cream/85">
+          Lattafa, Rasasi, Armaf, Afnan, French Avenue and more, on our shelves in Islamabad and a few taps away from anywhere in Pakistan.
         </p>
-        <div data-reveal class="mt-6 flex flex-wrap gap-3">
-          <a
-            href="{% url 'storefront:product_list' %}"
-            class="btn-primary px-6"
-          >
-            Shop all products
-          </a>
+        <div class="mt-7 flex flex-wrap gap-3">
+          <a href="{% url 'storefront:product_list' %}" class="btn-primary px-7">Explore our perfumes</a>
+          <a href="#visit-us" class="btn-ghost-light">Visit our store</a>
         </div>
       </div>
     </div>
   </section>
 
-  {% if brands %}
-    <section class="shell py-12" aria-labelledby="shop-by-brand-heading">
-      <div class="flex items-baseline justify-between gap-4">
-        <div>
-          <p class="eyebrow text-ajmal-gold">Find your signature</p>
-          <h2 id="shop-by-brand-heading" class="mt-2 font-gambetta text-sf-d-md italic font-normal text-ajmal-ink">Shop by brand</h2>
-        </div>
-        <a
-          href="{% url 'storefront:brand_list' %}"
-          class="min-h-sf-tap inline-flex shrink-0 items-center text-sf-caption uppercase tracking-[0.12em] text-ajmal-gold hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-ajmal-gold"
-        >View all brands</a>
-      </div>
-      <div class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        {% for brand in brands %}
-          <div data-reveal>{% include "storefront/_brand_card.html" %}</div>
-        {% endfor %}
-      </div>
-    </section>
-  {% endif %}
+  <section class="border-b border-ajmal-gold/30 bg-ajmal-cream" aria-label="Why shop with us">
+    <ul class="shell grid grid-cols-2 gap-x-4 gap-y-4 py-5 text-sf-sm text-ajmal-ink md:grid-cols-4">
+      <li class="trust-item">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>
+        <span><strong>Original branded</strong> perfumes only</span>
+      </li>
+      <li class="trust-item">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 21s-6-5.6-6-11a6 6 0 1112 0c0 5.4-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg>
+        <span><strong>Visit our shop</strong> in F-11 Markaz</span>
+      </li>
+      <li class="trust-item">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="17.5" r="1.6"/><circle cx="17" cy="17.5" r="1.6"/></svg>
+        <span><strong>Order online</strong> from anywhere in Pakistan</span>
+      </li>
+      <li class="trust-item">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20l1.3-3.9A8 8 0 1112 20a8 8 0 01-3.9-1z"/><path d="M9 9.5c.3 2 2 3.8 4 4.3l1-1 1.6.6-.3 1.6c-3.2.2-6.6-3.2-6.4-6.4l1.6-.3.6 1.6z"/></svg>
+        <span><strong>Help on WhatsApp</strong> before you order</span>
+      </li>
+    </ul>
+  </section>
 
-  {% if categories %}
-    <section class="category-atmosphere shell relative overflow-hidden py-16">
-      <div class="category-atmosphere__glow pointer-events-none absolute inset-0" aria-hidden="true"></div>
-      <div class="category-atmosphere__ring category-atmosphere__ring--one pointer-events-none absolute" aria-hidden="true"></div>
-      <div class="category-atmosphere__ring category-atmosphere__ring--two pointer-events-none absolute" aria-hidden="true"></div>
-      <div class="relative">
-        <div class="flex items-baseline justify-between">
-        <h2 class="font-gambetta text-sf-d-md italic font-normal text-ajmal-ink">Shop by category</h2>
-        {% if has_more_categories %}
-          <a
-            href="{% url 'storefront:product_list' %}"
-            class="min-h-sf-tap hidden items-center text-sf-caption uppercase tracking-[0.12em] text-ajmal-gold hover:opacity-90 sm:inline-flex focus:outline-none focus-visible:ring-2 focus-visible:ring-ajmal-gold"
-          >Browse everything</a>
-        {% endif %}
-        </div>
-        <div class="mt-6 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-        {% for category in categories %}
-          <a
-            href="{% url 'storefront:category_product_list' category.slug %}"
-            data-reveal
-            class="group relative flex aspect-square items-end overflow-hidden rounded-ajmal-card border-2 border-ajmal-gold bg-ajmal-cream p-3.5 transition-transform duration-300 ease-ajmal-ease hover:-translate-y-0.5"
-          >
-            {% if category.image %}
-              <img
-                src="{{ category.image.url }}"
-                alt=""
-                width="300"
-                height="300"
-                class="absolute inset-0 h-full w-full object-cover"
-              />
-              <span class="pointer-events-none absolute inset-0 bg-gradient-to-t from-ajmal-ink/85 via-ajmal-ink/10 to-transparent"></span>
-            {% endif %}
-            <span class="relative max-w-full rounded-md bg-ajmal-ink/85 px-2.5 py-1.5 font-gambetta text-sf-d-sm italic leading-tight text-ajmal-cream shadow-ajmal-lift">{{ category.name }}</span>
+  {% if scent_facets %}
+    <section class="shell py-14" aria-labelledby="shop-by-scent-heading">
+      <p class="eyebrow text-ajmal-gold">Don't know the name? Start with what you love</p>
+      <h2 id="shop-by-scent-heading" class="mt-2 font-display text-sf-d-lg text-ajmal-ink">Shop by scent</h2>
+      <div class="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        {% for facet in scent_facets %}
+          <a href="{% url 'storefront:product_list' %}?scent={{ facet.family.slug }}"
+             class="scent-tile scent-tile--{{ facet.family.slug }}" data-reveal>
+            <span class="scent-tile__label">{{ facet.family.label }}</span>
+            <span class="scent-tile__blurb">{{ facet.family.blurb }}</span>
+            <span class="scent-tile__count">{{ facet.count }} fragrance{{ facet.count|pluralize }}</span>
           </a>
         {% endfor %}
-        </div>
       </div>
     </section>
   {% endif %}
 
-  <section class="shell py-16">
-    <div class="flex items-baseline justify-between">
+  <section class="shell py-14">
+    <div class="flex items-end justify-between gap-4">
       <div>
-        <p class="eyebrow text-ajmal-gold">Featured</p>
-        <h2 class="mt-2 font-gambetta text-sf-d-md italic font-normal text-ajmal-ink">Quietly best-selling</h2>
+        <p class="eyebrow text-ajmal-gold">Chosen by our team</p>
+        <h2 class="mt-2 font-display text-sf-d-lg text-ajmal-ink">Featured fragrances</h2>
       </div>
       {% if featured_products %}
-        <a
-          href="{% url 'storefront:product_list' %}"
-          class="min-h-sf-tap hidden items-center text-sf-caption uppercase tracking-[0.12em] text-ajmal-gold hover:opacity-90 sm:inline-flex focus:outline-none focus-visible:ring-2 focus-visible:ring-ajmal-gold"
-        >View all</a>
+        <a href="{% url 'storefront:product_list' %}?sort=featured" class="home-link">View all</a>
       {% endif %}
     </div>
     {% if featured_products %}
       {% comment %}
-      grid-cols-2 → lg:grid-cols-4 only — no sm:grid-cols-3 tier.
-      HOME_SECTION_SIZE (storefront/views.py) is 8 specifically because it
-      divides evenly by 4; a 3-column tablet tier would still orphan a
-      trailing item on that one breakpoint regardless of the count picked
-      (8 isn't a multiple of 3), so the tier is dropped rather than
-      chasing a count that's a multiple of 2, 3, *and* 4 at once.
+      grid-cols-2 → lg:grid-cols-4 only: HOME_SECTION_SIZE (8) divides by 2
+      and 4 but not 3, so a 3-column tier would orphan a tile.
       {% endcomment %}
-      <div class="mt-6 grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-4">
+      <div class="mt-7 grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-4">
         {% for product in featured_products %}
           <div data-reveal>{% include "storefront/_product_card.html" %}</div>
         {% endfor %}
@@ -161,10 +124,58 @@ deliberately unchanged: that copy still needs the owner's approval.
     {% endif %}
   </section>
 
-  <section class="shell py-16">
-    <h2 class="font-gambetta text-sf-d-md italic font-normal text-ajmal-ink">New arrivals</h2>
+  {% noor_links_enabled as noor_links_on %}
+  {% if noor_links_on %}
+    <section class="scentiq-band" aria-labelledby="scentiq-heading">
+      <div class="shell grid items-center gap-8 py-14 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+        <div>
+          <p class="eyebrow text-ajmal-gold">ScentIQ · our fragrance finder</p>
+          <h2 id="scentiq-heading" class="mt-2 font-display text-sf-d-lg text-ajmal-cream">
+            Love a designer perfume? <em class="italic text-ajmal-gold">Find our alternative.</em>
+          </h2>
+          <p class="mt-4 max-w-[46ch] text-sf-lede text-ajmal-cream/80">
+            Type a perfume you already love and ScentIQ shows the fragrances on our shelves with a similar character, with the notes they share and the price.
+          </p>
+          <a href="{% noor_ask_url %}" target="_blank" rel="noopener" class="btn-primary mt-7 px-7">Try ScentIQ<span class="sr-only"> (opens in a new tab)</span></a>
+        </div>
+        <ol class="scentiq-steps" aria-label="How ScentIQ works">
+          <li><span>1</span>Type a perfume you like</li>
+          <li><span>2</span>See our closest matches</li>
+          <li><span>3</span>Order on WhatsApp or visit us to try it</li>
+        </ol>
+      </div>
+    </section>
+  {% endif %}
+
+  {% if brands %}
+    <section class="shell py-14" aria-labelledby="shop-by-brand-heading">
+      <div class="flex items-end justify-between gap-4">
+        <div>
+          <p class="eyebrow text-ajmal-gold">Perfume houses we carry</p>
+          <h2 id="shop-by-brand-heading" class="mt-2 font-display text-sf-d-lg text-ajmal-ink">Shop by brand</h2>
+        </div>
+        <a href="{% url 'storefront:brand_list' %}" class="home-link">View all brands</a>
+      </div>
+      <div class="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        {% for brand in brands %}
+          <div data-reveal>{% include "storefront/_brand_card.html" %}</div>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+
+  <section class="shell py-14">
+    <div class="flex items-end justify-between gap-4">
+      <div>
+        <p class="eyebrow text-ajmal-gold">Just on the shelf</p>
+        <h2 class="mt-2 font-display text-sf-d-lg text-ajmal-ink">New arrivals</h2>
+      </div>
+      {% if new_arrivals %}
+        <a href="{% url 'storefront:product_list' %}" class="home-link">Shop all</a>
+      {% endif %}
+    </div>
     {% if new_arrivals %}
-      <div class="mt-6 grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-4">
+      <div class="mt-7 grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-4">
         {% for product in new_arrivals %}
           <div data-reveal>{% include "storefront/_product_card.html" %}</div>
         {% endfor %}
@@ -174,16 +185,96 @@ deliberately unchanged: that copy still needs the owner's approval.
     {% endif %}
   </section>
 
-  {% comment %}
-  Full-bleed colour band — Ajmal cream background with ink text.
-  Keeps its own padding rather than taking .shell (which would centre
-  and cap the *background* too). The gutter tokens still apply so its
-  text starts on the same edge as every other section's does.
-  {% endcomment %}
-  <section data-reveal class="mt-4 bg-ajmal-cream px-gutter py-16 text-center md:px-gutter-md lg:px-gutter-lg sm:py-20">
-    <p class="eyebrow text-ajmal-muted">Our house</p>
-    <p class="mx-auto mt-4 max-w-2xl font-gambetta text-sf-d-md italic font-light leading-snug text-ajmal-ink">
-      Every order is confirmed by hand on WhatsApp — no call centre, just the merchant on the other end.
-    </p>
+  <section class="bg-ajmal-sand" aria-labelledby="gifts-heading">
+    <div class="shell grid items-center gap-8 py-14 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] md:gap-12">
+      <img
+        src="{% static 'img/home/gift-box-720.webp' %}"
+        srcset="{% static 'img/home/gift-box-480.webp' %} 480w, {% static 'img/home/gift-box-720.webp' %} 720w"
+        sizes="(min-width: 768px) 40vw, 100vw"
+        width="720"
+        height="960"
+        loading="lazy"
+        alt="An open fragrance gift box with ten small bottles on our shop counter"
+        class="mx-auto w-full max-w-sm rounded-ajmal-card object-cover shadow-ajmal-lift md:max-w-none"
+      />
+      <div>
+        <p class="eyebrow text-ajmal-gold">Weddings · Eid · Birthdays</p>
+        <h2 id="gifts-heading" class="mt-2 font-display text-sf-d-lg text-ajmal-ink">A gift that is remembered</h2>
+        <p class="mt-4 max-w-[46ch] text-sf-lede text-ajmal-ink/80">
+          Perfume is one of the most loved gifts. Pick by budget, or browse our gift sets. If you are unsure, send us a message on WhatsApp and we will help you choose.
+        </p>
+        <ul class="mt-6 flex flex-wrap gap-2.5">
+          <li><a class="gift-chip" href="{% url 'storefront:product_list' %}?price_max=10000&amp;sort=price_desc">Under Rs 10,000</a></li>
+          <li><a class="gift-chip" href="{% url 'storefront:product_list' %}?price_min=10000&amp;price_max=20000">Rs 10,000 – 20,000</a></li>
+          <li><a class="gift-chip" href="{% url 'storefront:product_list' %}?price_min=20000&amp;sort=price_asc">Rs 20,000 and above</a></li>
+          {% if gift_category %}
+            <li><a class="gift-chip gift-chip--solid" href="{% url 'storefront:category_product_list' gift_category.slug %}">{{ gift_category.name }}</a></li>
+          {% endif %}
+        </ul>
+      </div>
+    </div>
   </section>
+
+  {% if categories %}
+    <section class="shell py-14" aria-labelledby="shop-by-category-heading">
+      <h2 id="shop-by-category-heading" class="font-display text-sf-d-lg text-ajmal-ink">Shop by category</h2>
+      <div class="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]">
+        {% for category in categories %}
+          <a href="{% url 'storefront:category_product_list' category.slug %}" data-reveal
+             class="group relative flex aspect-[4/3] items-end overflow-hidden rounded-ajmal-card border border-ajmal-gold/50 bg-ajmal-cream p-4 transition-transform duration-300 ease-ajmal-ease hover:-translate-y-0.5">
+            {% if category.image %}
+              <img src="{{ category.image.url }}" alt="" width="300" height="225" loading="lazy" class="absolute inset-0 h-full w-full object-cover" />
+              <span class="pointer-events-none absolute inset-0 bg-gradient-to-t from-ajmal-ink/85 via-ajmal-ink/10 to-transparent"></span>
+              <span class="relative font-display text-sf-d-sm text-ajmal-cream">{{ category.name }}</span>
+            {% else %}
+              <span class="relative font-display text-sf-d-sm text-ajmal-ink">{{ category.name }}</span>
+            {% endif %}
+          </a>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+
+  {% with store_contact_number=store_settings.contact_phone|default:store_settings.whatsapp_number %}
+  <section id="visit-us" class="bg-ajmal-ink text-ajmal-cream" aria-labelledby="visit-heading">
+    <div class="shell grid items-center gap-8 py-14 md:grid-cols-2 md:gap-12">
+      <img
+        src="{% static 'img/home/shop-counter-720.webp' %}"
+        width="720"
+        height="540"
+        loading="lazy"
+        alt="Inside the {{ store_settings.name }} shop: lit shelves of perfumes under the Scent &amp; Style sign"
+        class="w-full rounded-ajmal-card object-cover"
+      />
+      <div>
+        <p class="eyebrow text-ajmal-gold">Smell before you buy</p>
+        <h2 id="visit-heading" class="mt-2 font-display text-sf-d-lg text-ajmal-cream">Visit {{ store_settings.name }} in Islamabad</h2>
+        <p class="mt-4 max-w-[46ch] text-sf-lede text-ajmal-cream/80">
+          Try any fragrance on your skin, ask our team for advice, and take it home the same day.
+        </p>
+        <dl class="mt-6 grid gap-4 text-sf-sm">
+          {% if store_settings.address %}
+            <div>
+              <dt class="eyebrow text-ajmal-gold">Address</dt>
+              <dd class="mt-1 text-ajmal-cream">{{ store_settings.address|linebreaksbr }}</dd>
+            </div>
+          {% endif %}
+          {% if store_contact_number %}
+            <div>
+              <dt class="eyebrow text-ajmal-gold">Phone</dt>
+              <dd class="mt-1"><a class="text-ajmal-cream underline decoration-ajmal-gold/60 underline-offset-4 hover:text-ajmal-gold" href="tel:{{ store_contact_number|tel_target }}">{{ store_contact_number }}</a></dd>
+            </div>
+          {% endif %}
+        </dl>
+        <div class="mt-7 flex flex-wrap gap-3">
+          <a class="btn-primary px-6" target="_blank" rel="noopener"
+             href="https://www.google.com/maps/search/?api=1&amp;query={{ store_settings.name|add:' '|add:store_settings.address|urlencode }}">Get directions<span class="sr-only"> (opens Google Maps)</span></a>
+          {% if store_whatsapp_url %}
+            <a class="btn-ghost-light" target="_blank" rel="noopener" href="{{ store_whatsapp_url }}">Message us on WhatsApp</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </section>
+  {% endwith %}
 {% endblock %}

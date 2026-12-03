@@ -337,6 +337,102 @@
     }
   }
 
+  /* ---- Homepage (design refresh, Dec 2026) ----------------------------
+     Real shop photograph behind the hero. The shade darkens the left (text)
+     side on wide screens and the bottom on phones, where the copy sits
+     under the photo's busiest area. */
+  .home-hero__shade {
+    background: linear-gradient(180deg, rgba(27, 23, 20, 0.25) 0%, rgba(27, 23, 20, 0.88) 62%, rgba(27, 23, 20, 0.95) 100%);
+  }
+  @media (min-width: 1024px) {
+    .home-hero__shade {
+      background: linear-gradient(90deg, rgba(27, 23, 20, 0.94) 0%, rgba(27, 23, 20, 0.78) 42%, rgba(27, 23, 20, 0.15) 75%, rgba(27, 23, 20, 0) 100%);
+    }
+  }
+  .home-hero__photo {
+    object-position: 60% 40%;
+  }
+
+  /* Secondary button for dark backgrounds: outlined, same size as .btn-primary. */
+  .btn-ghost-light {
+    @apply inline-flex min-h-sf-ctrl items-center justify-center rounded-ajmal-button border border-ajmal-cream/60 px-6
+           text-sf-caption font-semibold uppercase tracking-[0.1em] text-ajmal-cream
+           transition-colors duration-300 ease-ajmal-ease hover:border-ajmal-gold hover:text-ajmal-gold
+           focus:outline-none focus-visible:ring-2 focus-visible:ring-ajmal-gold;
+  }
+
+  .home-link {
+    @apply inline-flex min-h-sf-tap shrink-0 items-center text-sf-caption font-semibold uppercase tracking-[0.12em]
+           text-ajmal-ink underline decoration-ajmal-gold decoration-2 underline-offset-[6px]
+           hover:text-ajmal-gold focus:outline-none focus-visible:ring-2 focus-visible:ring-ajmal-gold;
+  }
+
+  .trust-item {
+    @apply flex items-center gap-3 leading-snug;
+  }
+  .trust-item svg {
+    @apply h-7 w-7 shrink-0 text-ajmal-gold;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .trust-item strong {
+    @apply font-semibold;
+  }
+
+  /* Scent tiles. Each family's colours are ScentIQ's accord palette
+     (docs/DESIGN.md in the ScentIQ app), so the two products read as one. */
+  .scent-tile {
+    @apply relative flex aspect-[4/3] flex-col justify-end overflow-hidden rounded-ajmal-card p-4 text-white lg:aspect-[4/5]
+           shadow-ajmal-lift transition-transform duration-300 ease-ajmal-ease hover:-translate-y-1
+           focus:outline-none focus-visible:ring-2 focus-visible:ring-ajmal-gold focus-visible:ring-offset-2;
+  }
+  /* Five families in a two-column phone grid would leave the last tile alone. */
+  @media (max-width: 639px) {
+    .scent-tile:last-child:nth-child(odd) {
+      grid-column: span 2 / span 2;
+      aspect-ratio: 8 / 3;
+    }
+  }
+  .scent-tile::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.45) 100%);
+  }
+  .scent-tile > span { position: relative; z-index: 1; }
+  .scent-tile__label { @apply font-display text-sf-d-sm leading-tight; font-weight: 600; }
+  .scent-tile__blurb { @apply mt-1 text-sf-caption text-white/90; }
+  .scent-tile__count { @apply mt-3 text-[0.7rem] font-semibold uppercase tracking-[0.12em] text-white/80; }
+
+  .scentiq-band {
+    background:
+      radial-gradient(60% 80% at 90% 20%, rgba(216, 164, 72, 0.22) 0%, rgba(216, 164, 72, 0) 70%),
+      #1b1714;
+  }
+  .scentiq-steps {
+    @apply grid gap-3;
+  }
+  .scentiq-steps li {
+    @apply flex items-center gap-4 rounded-ajmal-card border border-ajmal-cream/15 bg-white/5 px-4 py-3.5 text-sf-sm text-ajmal-cream;
+  }
+  .scentiq-steps span {
+    @apply inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-ajmal-gold font-display text-lg text-ajmal-ink;
+    font-weight: 600;
+  }
+
+  .gift-chip {
+    @apply inline-flex min-h-sf-tap items-center rounded-full border border-ajmal-ink/25 bg-ajmal-cream px-4
+           text-sf-sm font-medium text-ajmal-ink transition-colors duration-300 ease-ajmal-ease
+           hover:border-ajmal-gold hover:bg-ajmal-gold-10
+           focus:outline-none focus-visible:ring-2 focus-visible:ring-ajmal-gold;
+  }
+  .gift-chip--solid {
+    @apply border-ajmal-ink bg-ajmal-ink text-ajmal-cream hover:bg-ajmal-ink-soft;
+  }
+
   .shell {
     @apply mx-auto w-full max-w-sf-shell px-gutter md:px-gutter-md lg:px-gutter-lg;
   }
@@ -595,3 +691,13 @@
     transform: none !important;
   }
 }
+
+/* Scent family tile colours. Outside @layer on purpose: the template builds
+   these class names from data (scent-tile--{{ slug }}), which Tailwind's
+   content scan cannot see, and it purges unseen classes inside a layer.
+   Colours are ScentIQ's accord palette, so the two products read as one. */
+.scent-tile--oud { background: radial-gradient(120% 90% at 20% 10%, #9a7652 0%, #6b4430 45%, #2e1d14 100%); }
+.scent-tile--fresh { background: radial-gradient(120% 90% at 80% 10%, #8fd6cb 0%, #4ba3c7 50%, #1f5d78 100%); }
+.scent-tile--sweet { background: radial-gradient(120% 90% at 20% 15%, #f1ddb0 0%, #e3a27c 50%, #9c5f3c 100%); }
+.scent-tile--floral { background: radial-gradient(120% 90% at 75% 15%, #f3c6d6 0%, #e79dba 45%, #9d4f73 100%); }
+.scent-tile--spicy { background: radial-gradient(120% 90% at 25% 10%, #db8f3c 0%, #c9503a 50%, #6e2418 100%); }

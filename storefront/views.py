@@ -46,7 +46,12 @@ from catalog.models import (
     ProductSlugRedirect,
     ProductVariant,
 )
-from core.config import HOME_BRANDS_LIMIT, RELATED_PRODUCTS_LIMIT, TRENDING_WINDOW_DAYS
+from core.config import (
+    HOME_BRANDS_LIMIT,
+    RELATED_PRODUCTS_LIMIT,
+    SCENT_FAMILIES_BY_SLUG,
+    TRENDING_WINDOW_DAYS,
+)
 from core.models import RateLimitScope
 from core.ratelimit import (
     RateLimitedError,
@@ -63,10 +68,12 @@ from orders.reviews import submit_product_review
 from store.models import StoreSettings
 from storefront import seo
 from storefront.filtering import (
+    ListingFilters,
     apply_filters,
     attribute_facet_counts,
     brand_facet_counts,
     filters_from_query_params,
+    scent_facet_counts,
 )
 
 STOREFRONT_PAGE_SIZE = 24
@@ -154,6 +161,8 @@ class ProductListView(ListView[Product]):
             else None
         )
         context["brand_facets"] = brand_facet_counts(base, self.filters)
+        context["scent_facets"] = scent_facet_counts(base, self.filters)
+        context["current_scent"] = SCENT_FAMILIES_BY_SLUG.get(self.filters.scent_slug)
         context["attribute_facets"] = [
             {
                 "definition": definition,
@@ -175,6 +184,7 @@ class ProductListView(ListView[Product]):
         context["current_price_max"] = self.request.GET.get("price_max", "")
         context["active_filter_count"] = (
             int(bool(self.filters.brand_slug))
+            + int(bool(self.filters.scent_slug))
             + int(self.filters.price_min is not None)
             + int(self.filters.price_max is not None)
             + sum(len(values) for values in self.filters.attribute_groups.values())
@@ -593,6 +603,17 @@ class HomeView(ListView[Product]):
         )
         new_arrivals: ProductQuerySet = Product.objects.filter(status=Product.Status.PUBLISHED)
         context["featured_products"] = list(context["featured_products"])
+        context["scent_facets"] = scent_facet_counts(
+            Product.objects.filter(status=Product.Status.PUBLISHED), ListingFilters()
+        )
+        # The gifts band links its category when the catalogue has one. Slugs
+        # and names are the merchant's own, so match either rather than assume.
+        context["gift_category"] = (
+            Category.objects.filter(is_published=True)
+            .filter(Q(slug__icontains="gift") | Q(name__icontains="gift"))
+            .order_by("position", "name")
+            .first()
+        )
         context["new_arrivals"] = list(
             self._with_primary_image(new_arrivals).order_by("-created_at")[:HOME_SECTION_SIZE]
         )
