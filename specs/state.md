@@ -151,6 +151,13 @@ complete.** P1 (Stage 14 onward) needs the human's explicit go-ahead per CLAUDE.
 - ScentIQ side (`685febe`, D-084): `NoorRewriter` + `preferredParse`, chat back on the web build.
   **Deploy order:** set `ANTHROPIC_API_KEY` on the server first, then deploy the ScentIQ web build.
 - Gate: 1098 passed; ruff/format/mypy/makemigrations clean. ScentIQ: analyze clean, 544 passed.
+- **COD: not offered** (owner, 4 Dec 2026) — resolves blueprint §E.6; the existing "advance
+  payment only" wording is correct and unchanged.
+- **Logo** (`16f23e8`): owner asked to use the logo already on the site. Its only artwork is the
+  favicon, so the S&S mark is cropped from it (`static/img/brand/logo-mark.png`, 46px) and shown
+  in the header/footer at about native size and as `logo` in the Store JSON-LD. ScentIQ's app
+  and web icons (still Flutter's default) were replaced with it too (`8527dcc`); large sizes are
+  upscaled and soft — a hi-res/SVG logo is still the one open brand asset.
 
 ### 2026-12-04 — Design refresh: fonts, homepage, shop-by-scent (committed, NOT deployed)
 
