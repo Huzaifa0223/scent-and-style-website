@@ -48,6 +48,14 @@ POS_SYNC_SUBTRACT_WEB_ORDERS = env.bool("POS_SYNC_SUBTRACT_WEB_ORDERS", default=
 # /api/noor/ and /api/kiosk/sync/ endpoints do not depend on it.
 NOOR_PUBLIC_LINKS = env.bool("NOOR_PUBLIC_LINKS", default=False)
 
+# ScentIQ AI message understanding (noor/ai.py). Off unless ANTHROPIC_API_KEY
+# is set; the key stays on this server. NOOR_AI_MONTHLY_BUDGET_USD is a hard
+# monthly stop, after which ScentIQ uses its offline understanding only.
+ANTHROPIC_API_KEY = env.str("ANTHROPIC_API_KEY", default="")
+NOOR_AI_MODEL = env.str("NOOR_AI_MODEL", default="claude-haiku-5-5")
+NOOR_AI_MONTHLY_BUDGET_USD = env.str("NOOR_AI_MONTHLY_BUDGET_USD", default="10.00")
+NOOR_AI_TIMEOUT_SECONDS = env.float("NOOR_AI_TIMEOUT_SECONDS", default=6.0)
+
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",

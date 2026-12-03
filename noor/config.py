@@ -4,6 +4,7 @@ self-contained and removable)."""
 
 from __future__ import annotations
 
+from decimal import Decimal
 from typing import Final, cast
 
 from core.models import RateLimitScope
@@ -36,3 +37,27 @@ BACKUP_FORMAT: Final[str] = "scent-style-backup"
 
 # CORS preflight cache lifetime for the browser (seconds).
 PREFLIGHT_MAX_AGE_SECONDS: Final[int] = 600
+
+# --- AI message understanding (noor/ai.py) --------------------------------
+
+# Longest customer message accepted (a kiosk/phone chat line, not an essay)
+# and longest rewritten query kept.
+AI_MESSAGE_MAX_CHARS: Final[int] = 500
+AI_QUERY_MAX_CHARS: Final[int] = 300
+
+# Output cap per call. The answer is one short JSON object; the headroom is
+# for the model's own thinking, which is billed as output.
+AI_MAX_OUTPUT_TOKENS: Final[int] = 1024
+
+# List prices, US dollars per million tokens (input, output), as published by
+# Anthropic on 4 Dec 2026. Only models listed here can be used: the monthly
+# budget is enforced with these numbers, so an unpriced model counts as off.
+AI_PRICES_PER_MTOK_USD: Final[dict[str, tuple[Decimal, Decimal]]] = {
+    "claude-haiku-5-5": (Decimal("0.10"), Decimal("0.50")),
+    "claude-sonnet-5-5": (Decimal("2.00"), Decimal("10.00")),
+}
+
+# A visitor typing quickly sends a few messages a minute; 20/minute per IP
+# stops a script from spending the month's budget.
+AI_RATE_LIMIT_POLICY: Final = RateLimitPolicy(max_attempts=20, window_seconds=60)
+AI_RATE_LIMIT_SCOPE: Final = cast(RateLimitScope, "noor_ai")

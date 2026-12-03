@@ -10,6 +10,7 @@ the public web app at `https://scentiq.scentandstyle.pk`). It reads the catalog,
 |---|---|---|
 | `GET /api/noor/catalog.json` | none | `slug`, `price`, `inStock`, `orderLeadDays`, `url` per published product |
 | `GET /api/noor/products.json` | none | full public product feed (name, brand, category, description, image, notes…) |
+| `POST /api/noor/understand/` | none (CORS: ScentIQ origin) | AI message understanding: `{"text"}` → `{"query"}` (see below) |
 | `GET /api/kiosk/sync/ping/` | Bearer | `{"ok": true}` |
 | `GET /api/kiosk/sync/catalog/` | Bearer | `slug`, `price`, `stockQty` per published product |
 | `POST /api/kiosk/sync/backup/` | Bearer | store a tablet backup (JSON, ≤ 5 MiB, `"format": "scent-style-backup"`), keep newest 10 → `201 {"storedAt"}` |
@@ -40,6 +41,25 @@ with a slug change appears under its **current** slug; the old one 301-redirects
 | `NOOR_PUBLIC_LINKS` | no | boolean, **default `false`**. Shows the "Ask ScentIQ" floating button and the "Find similar with ScentIQ" product-page button; while off neither is rendered anywhere. **Set `NOOR_PUBLIC_LINKS=true` in `.env` and send `scentandstyle.service` a HUP (see Deploying) once `https://scentiq.scentandstyle.pk` is live.** Does not affect the API endpoints (`/api/noor/*.json`, `/api/kiosk/sync/*`), which are always on. |
 
 Absolute URLs use `StoreSettings.site_url` when set, else the request's own scheme/host.
+
+## AI message understanding (`noor/ai.py`, `noor/ai_views.py`)
+
+Owner-approved 4 Dec 2026. ScentIQ sends one customer message; Claude rewrites it as a short English
+query in the vocabulary ScentIQ's offline parser already understands ("alternative to Dior Sauvage,
+sweet, under 8000"). ScentIQ parses that query against its own catalogue, so **the model never picks a
+perfume and nothing it writes is shown to a customer**. Phone numbers and e-mails are removed before
+the call; message text is never logged or stored.
+
+| Variable | Default | Notes |
+|---|---|---|
+| `ANTHROPIC_API_KEY` | empty | **Required to switch it on.** Empty ⇒ every request answers `503 ai_disabled` and ScentIQ uses its offline understanding. Keep out of git. |
+| `NOOR_AI_MODEL` | `claude-haiku-5-5` | Must have a price in `noor/config.py::AI_PRICES_PER_MTOK_USD`, otherwise counts as off. |
+| `NOOR_AI_MONTHLY_BUDGET_USD` | `10.00` | Hard monthly stop (Pakistan calendar month) ⇒ `503 ai_budget`. Malformed ⇒ treated as 0. Usage per month is in Django admin → *ScentIQ AI usage*. |
+| `NOOR_AI_TIMEOUT_SECONDS` | `6.0` | Per call; one SDK retry. |
+
+Errors are all `{"error": code}`: `ai_disabled`, `ai_budget`, `ai_unavailable` (503), `invalid_request`
+(400: not JSON, empty, or > 500 chars), `https_required` (403), `rate_limited` (429, 20/min/IP).
+Responses are `Cache-Control: no-store`.
 
 ## Field mapping (`noor/catalog.py::product_rows()`)
 
