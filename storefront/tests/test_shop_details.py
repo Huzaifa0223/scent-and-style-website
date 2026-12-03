@@ -162,9 +162,7 @@ def test_wordmark_ampersand_style_survives_the_tailwind_purge() -> None:
     the rule must live outside any @layer block to reach the built CSS."""
     from pathlib import Path
 
-    css = (Path(__file__).resolve().parents[2] / "static/css/input.css").read_text(
-        encoding="utf-8"
-    )
+    css = (Path(__file__).resolve().parents[2] / "static/css/input.css").read_text(encoding="utf-8")
     rule_at = css.index(".wordmark__amp {")
     layers_closed = css.rfind("@layer", 0, rule_at)
     # The last @layer before the rule must already be closed: count braces between.
