@@ -82,8 +82,10 @@ def test_local_business_markup_states_only_what_is_set() -> None:
             address="", contact_phone="", whatsapp_number="", opens_at=None, closes_at=None
         ),
         image_url="http://testserver/shop.webp",
+        logo_url="http://testserver/logo.png",
     )
     assert bare["@type"] == "Store"
+    assert bare["logo"] == "http://testserver/logo.png"
     assert not {"address", "telephone", "openingHoursSpecification"} & bare.keys()
 
     full = seo.local_business_json_ld(
@@ -95,6 +97,7 @@ def test_local_business_markup_states_only_what_is_set() -> None:
             closes_at=time(21, 0),
         ),
         image_url="http://testserver/shop.webp",
+        logo_url="http://testserver/logo.png",
     )
     assert full["address"]["streetAddress"] == (
         "Ground floor, Aura Square, F-11 Markaz, Islamabad."
@@ -168,3 +171,11 @@ def test_wordmark_ampersand_style_survives_the_tailwind_purge() -> None:
     # The last @layer before the rule must already be closed: count braces between.
     segment = css[layers_closed:rule_at]
     assert segment.count("{") == segment.count("}")
+
+
+@pytest.mark.django_db
+def test_header_and_footer_show_the_shop_logo(client) -> None:  # type: ignore[no-untyped-def]
+    html = client.get("/").content.decode()
+
+    assert html.count("img/brand/logo-mark.png") >= 2
+    assert re.search(r'<img src="[^"]*logo-mark\.png" alt="" width="40" height="40"', html)

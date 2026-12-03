@@ -354,6 +354,18 @@
   }
 
   /* Secondary button for dark backgrounds: outlined, same size as .btn-primary. */
+  /* Logo + wordmark. The S&S mark is the live site's own logo artwork,
+     cropped from the favicon (46px source), so it is shown no larger than
+     about its native size, on a white rounded badge so the black "S" stays
+     visible on the dark footer too. */
+  .brand-lockup {
+    @apply inline-flex items-center gap-2.5;
+  }
+  .brand-logo {
+    @apply h-10 w-10 shrink-0 rounded-md bg-white object-contain p-0.5 shadow-sm;
+    image-rendering: auto;
+  }
+
   /* Wordmark: the shop name set like the S&S logo's lettering — spaced
      serif capitals with a gold ampersand. */
   .wordmark {

@@ -54,8 +54,8 @@ control without leaking color schemes between storefront and portal.
         <a
           href="/"
           aria-label="{{ store_settings.name }} home"
-          class="wordmark text-ajmal-ink hover:text-ajmal-gold focus:outline-none focus-visible:ring-2 focus-visible:ring-ajmal-gold focus-visible:ring-offset-2 focus-visible:ring-offset-ajmal-cream"
-        >{{ store_settings.name|wordmark }}</a>
+          class="brand-lockup text-ajmal-ink hover:text-ajmal-gold focus:outline-none focus-visible:ring-2 focus-visible:ring-ajmal-gold focus-visible:ring-offset-2 focus-visible:ring-offset-ajmal-cream"
+        ><img src="{% static 'img/brand/logo-mark.png' %}" alt="" width="40" height="40" class="brand-logo" /><span class="wordmark">{{ store_settings.name|wordmark }}</span></a>
         <div class="order-3 w-full sm:order-none sm:w-auto sm:flex-1">
           {% block storefront_search %}{% include "search/_search_input.html" %}{% endblock %}
         </div>
@@ -116,7 +116,7 @@ control without leaking color schemes between storefront and portal.
           {% with store_contact_number=store_settings.contact_phone|default:store_settings.whatsapp_number %}
             <div class="flex flex-wrap items-center justify-center gap-3 text-center">
               <div class="w-full">
-                <span class="wordmark text-ajmal-cream">{{ store_settings.name|wordmark }}</span>
+                <span class="brand-lockup justify-center text-ajmal-cream"><img src="{% static 'img/brand/logo-mark.png' %}" alt="" width="46" height="46" class="brand-logo" /><span class="wordmark">{{ store_settings.name|wordmark }}</span></span>
                 <p class="mx-auto mt-2 max-w-sm text-sf-sm leading-relaxed text-ajmal-cream/70">
                   {% if store_settings.address %}
                     {{ store_settings.address|linebreaksbr }}<br />

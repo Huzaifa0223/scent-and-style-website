@@ -695,6 +695,7 @@ class HomeView(ListView[Product]):
             request=self.request,
             store=StoreSettings.load(),
             image_url=self.request.build_absolute_uri(static("img/home/shop-front-1280.webp")),
+            logo_url=self.request.build_absolute_uri(static("img/brand/logo-mark.png")),
         )
         # The gifts band links its category when the catalogue has one. Slugs
         # and names are the merchant's own, so match either rather than assume.

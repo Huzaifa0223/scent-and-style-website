@@ -188,7 +188,7 @@ _EVERY_DAY = [
 
 
 def local_business_json_ld(
-    *, request: HttpRequest, store: StoreSettings, image_url: str
+    *, request: HttpRequest, store: StoreSettings, image_url: str, logo_url: str
 ) -> dict[str, Any]:
     """The physical shop as a schema.org ``Store`` (a LocalBusiness subtype),
     for Google's local results. Built only from what the merchant entered:
@@ -201,6 +201,7 @@ def local_business_json_ld(
         "name": store.name,
         "url": request.build_absolute_uri(reverse("storefront:home")),
         "image": image_url,
+        "logo": logo_url,
         "priceRange": store.currency,
     }
     if store.address:
