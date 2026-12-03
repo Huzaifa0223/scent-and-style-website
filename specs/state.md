@@ -132,6 +132,26 @@ complete.** P1 (Stage 14 onward) needs the human's explicit go-ahead per CLAUDE.
 
 ## Maintenance log
 
+### 2026-12-04 (later) — Owner answers: hours, delivery, logo, AI (committed, NOT deployed)
+
+- **Hours / delivery** (`e796417`): `StoreSettings.opens_at/closes_at` + `delivery_days_min/max`
+  (migrations `store.0008`, `store.0009` — 0009 fills 10:30–21:00 on the existing row only if
+  unset). Delivery text everywhere now reads "3 to 4 days" from settings. Hours in "Visit us",
+  footer and a homepage `Store` (LocalBusiness) JSON-LD block.
+- **Logo:** the only artwork is the 64px S&S favicon (gold + black monogram). Not redrawn; the
+  header/footer wordmark is styled like it (spaced caps, gold `&`). A hi-res/SVG logo is still
+  wanted. Palette already matches the logo (gold/near-black/cream) — no colour change.
+- **Real product photos:** each homepage scent tile shows a real catalogue bottle of that family.
+- **AI** (`ba9ac7a`): `POST /api/noor/understand/` — Claude (Haiku 5.5, low effort, JSON schema)
+  restates a ScentIQ message in the offline parser's vocabulary; ScentIQ parses it. Key only on
+  the server (`ANTHROPIC_API_KEY`), PII stripped, never logged, `AiUsageMonth` hard monthly cap
+  (`NOOR_AI_MONTHLY_BUDGET_USD`, default 10), 20/min/IP, HTTPS-only. **New dependency:
+  `anthropic==2.17.0`** (owner approved the AI service; pinned). **Never called live** — no key in
+  this environment; all tests use a fake client. Smoke-test after setting the key.
+- ScentIQ side (`685febe`, D-084): `NoorRewriter` + `preferredParse`, chat back on the web build.
+  **Deploy order:** set `ANTHROPIC_API_KEY` on the server first, then deploy the ScentIQ web build.
+- Gate: 1098 passed; ruff/format/mypy/makemigrations clean. ScentIQ: analyze clean, 544 passed.
+
 ### 2026-12-04 — Design refresh: fonts, homepage, shop-by-scent (committed, NOT deployed)
 
 Owner approved the upgrade plan ("do your best"). Commits `fe84a92` (fonts) and `dc1c646`
