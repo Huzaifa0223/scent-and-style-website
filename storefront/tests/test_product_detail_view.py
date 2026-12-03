@@ -207,7 +207,7 @@ def test_pdp_add_to_cart_uses_a_standard_post_form(client) -> None:  # type: ign
     assert b'name="csrfmiddlewaretoken"' in response.content
     assert b'type="submit"' in response.content
     assert b"Shipping and payment information" in response.content
-    assert b"Shipping takes 1 to 3 days." in response.content
+    assert b"Delivery usually takes 3 to 4 days." in response.content
     assert b"JazzCash, EasyPaisa, or bank transfer" in response.content
     assert b"phone number with the account details" in response.content
     assert b"screenshot or receipt" in response.content

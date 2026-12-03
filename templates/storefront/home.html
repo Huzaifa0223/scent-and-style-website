@@ -1,5 +1,5 @@
 {% extends "storefront/base.html" %}
-{% load static phone noor %}
+{% load static phone noor jsonld %}
 
 {% comment %}
 SEO title + description from the developer handover blueprint (v2, §E.2 A) —
@@ -17,6 +17,7 @@ draft copy (§2.2), approved by the owner on 4 Dec 2026 ("do your best").
 {% endblock %}
 
 {% block extra_head %}
+  <script type="application/ld+json">{{ store_jsonld|ld_json }}</script>
   {# The hero photo is the LCP element: preload exactly the file the browser will pick. #}
   <link rel="preload" as="image" type="image/webp" fetchpriority="high"
         imagesrcset="{% static 'img/home/shop-front-768.webp' %} 768w, {% static 'img/home/shop-front-1280.webp' %} 1280w"
@@ -90,6 +91,9 @@ draft copy (§2.2), approved by the owner on 4 Dec 2026 ("do your best").
         {% for facet in scent_facets %}
           <a href="{% url 'storefront:product_list' %}?scent={{ facet.family.slug }}"
              class="scent-tile scent-tile--{{ facet.family.slug }}" data-reveal>
+            {% if facet.image %}
+              <img src="{{ facet.image.thumb_webp.url }}" alt="" width="200" height="200" loading="lazy" class="scent-tile__bottle" />
+            {% endif %}
             <span class="scent-tile__label">{{ facet.family.label }}</span>
             <span class="scent-tile__blurb">{{ facet.family.blurb }}</span>
             <span class="scent-tile__count">{{ facet.count }} fragrance{{ facet.count|pluralize }}</span>
@@ -257,6 +261,12 @@ draft copy (§2.2), approved by the owner on 4 Dec 2026 ("do your best").
             <div>
               <dt class="eyebrow text-ajmal-gold">Address</dt>
               <dd class="mt-1 text-ajmal-cream">{{ store_settings.address|linebreaksbr }}</dd>
+            </div>
+          {% endif %}
+          {% if store_settings.has_opening_hours %}
+            <div>
+              <dt class="eyebrow text-ajmal-gold">Open</dt>
+              <dd class="mt-1 text-ajmal-cream">Every day, {{ store_settings.opening_hours_display }}</dd>
             </div>
           {% endif %}
           {% if store_contact_number %}

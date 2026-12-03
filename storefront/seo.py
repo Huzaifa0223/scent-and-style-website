@@ -18,6 +18,7 @@ from django.http import HttpRequest
 from django.urls import reverse
 
 from catalog.models import Product, ProductImage
+from store.models import StoreSettings
 
 # A variant attribute value only counts as a verified bottle size when it
 # literally reads like one ("100ml", "7.5 ML"). Variant attributes are a
@@ -173,3 +174,51 @@ def breadcrumb_json_ld(*, request: HttpRequest, items: list[tuple[str, str]]) ->
             for index, (name, url) in enumerate(items, start=1)
         ],
     }
+
+
+_EVERY_DAY = [
+    "https://schema.org/Monday",
+    "https://schema.org/Tuesday",
+    "https://schema.org/Wednesday",
+    "https://schema.org/Thursday",
+    "https://schema.org/Friday",
+    "https://schema.org/Saturday",
+    "https://schema.org/Sunday",
+]
+
+
+def local_business_json_ld(
+    *, request: HttpRequest, store: StoreSettings, image_url: str
+) -> dict[str, Any]:
+    """The physical shop as a schema.org ``Store`` (a LocalBusiness subtype),
+    for Google's local results. Built only from what the merchant entered:
+    no address, phone or hours key is emitted when that setting is blank, so
+    the markup never claims more than the visible page does."""
+    data: dict[str, Any] = {
+        "@context": "https://schema.org/",
+        "@type": "Store",
+        "@id": request.build_absolute_uri(reverse("storefront:home")) + "#store",
+        "name": store.name,
+        "url": request.build_absolute_uri(reverse("storefront:home")),
+        "image": image_url,
+        "priceRange": store.currency,
+    }
+    if store.address:
+        data["address"] = {
+            "@type": "PostalAddress",
+            "streetAddress": " ".join(store.address.split()),
+            "addressCountry": "PK",
+        }
+    phone = store.contact_phone or store.whatsapp_number
+    if phone:
+        data["telephone"] = phone
+    if store.opens_at is not None and store.closes_at is not None:
+        data["openingHoursSpecification"] = [
+            {
+                "@type": "OpeningHoursSpecification",
+                "dayOfWeek": _EVERY_DAY,
+                "opens": store.opens_at.strftime("%H:%M"),
+                "closes": store.closes_at.strftime("%H:%M"),
+            }
+        ]
+    return data

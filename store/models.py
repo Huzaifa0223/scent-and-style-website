@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+from datetime import time
 from decimal import Decimal
 from typing import Any
 
 from django.core.cache import cache
+from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models import Q
@@ -50,6 +52,23 @@ class StoreSettings(TimeStampedModel):
     # "usually N day(s)"; a variant can override it (short-supply items).
     order_lead_days_default = models.PositiveSmallIntegerField(
         default=1, validators=[MinValueValidator(1)]
+    )
+
+    # Shop opening hours, the same every day (owner, Dec 2026: "10:30 am to
+    # 9 pm for all"). Blank = not published: the storefront then shows no
+    # hours and emits no openingHours in the LocalBusiness markup, rather
+    # than guessing.
+    opens_at = models.TimeField(null=True, blank=True)
+    closes_at = models.TimeField(null=True, blank=True)
+
+    # Delivery promise shown to customers ("usually 3 to 4 days"). One place,
+    # so the product page, checkout note and order confirmation can never
+    # disagree again (they once said 1-3 days while the owner said 3-5).
+    delivery_days_min = models.PositiveSmallIntegerField(
+        default=3, validators=[MinValueValidator(1)]
+    )
+    delivery_days_max = models.PositiveSmallIntegerField(
+        default=4, validators=[MinValueValidator(1)]
     )
 
     # Delivery (§27) — which strategy shipping.calculators.
@@ -146,6 +165,41 @@ class StoreSettings(TimeStampedModel):
 
     def __str__(self) -> str:
         return self.name
+
+    def clean(self) -> None:
+        super().clean()
+        if (self.opens_at is None) != (self.closes_at is None):
+            raise ValidationError("Set both the opening and the closing time, or neither.")
+        if self.delivery_days_max < self.delivery_days_min:
+            raise ValidationError(
+                {"delivery_days_max": "Must be at least the minimum delivery days."}
+            )
+
+    @property
+    def has_opening_hours(self) -> bool:
+        return self.opens_at is not None and self.closes_at is not None
+
+    @property
+    def opening_hours_display(self) -> str:
+        """Opening hours in Pakistani 12-hour style joined by an en dash
+        ("10:30 am to 9:00 pm" reads that way), or "" when unset."""
+        if self.opens_at is None or self.closes_at is None:
+            return ""
+
+        def fmt(value: time) -> str:
+            hour = value.hour % 12 or 12
+            suffix = "am" if value.hour < 12 else "pm"
+            return f"{hour}:{value.minute:02d} {suffix}"
+
+        return f"{fmt(self.opens_at)} \u2013 {fmt(self.closes_at)}"
+
+    @property
+    def delivery_days_display(self) -> str:
+        """ "3 to 4 days", or "3 days" when the range is a single value."""
+        low, high = self.delivery_days_min, self.delivery_days_max
+        if high <= low:
+            return f"{low} day{'s' if low != 1 else ''}"
+        return f"{low} to {high} days"
 
     def save(self, *args: Any, **kwargs: Any) -> None:
         self.pk = 1

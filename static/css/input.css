@@ -354,6 +354,13 @@
   }
 
   /* Secondary button for dark backgrounds: outlined, same size as .btn-primary. */
+  /* Wordmark: the shop name set like the S&S logo's lettering — spaced
+     serif capitals with a gold ampersand. */
+  .wordmark {
+    @apply inline-flex items-baseline whitespace-pre font-display text-lg uppercase tracking-[0.22em];
+    font-weight: 600;
+  }
+
   .btn-ghost-light {
     @apply inline-flex min-h-sf-ctrl items-center justify-center rounded-ajmal-button border border-ajmal-cream/60 px-6
            text-sf-caption font-semibold uppercase tracking-[0.1em] text-ajmal-cream
@@ -403,6 +410,11 @@
     background: linear-gradient(180deg, rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.45) 100%);
   }
   .scent-tile > span { position: relative; z-index: 1; }
+  /* A real bottle from that family, sitting in the tile's upper part. */
+  .scent-tile__bottle {
+    @apply pointer-events-none absolute right-2 top-2 h-[58%] w-auto max-w-[62%] object-contain;
+    filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.35));
+  }
   .scent-tile__label { @apply font-display text-sf-d-sm leading-tight; font-weight: 600; }
   .scent-tile__blurb { @apply mt-1 text-sf-caption text-white/90; }
   .scent-tile__count { @apply mt-3 text-[0.7rem] font-semibold uppercase tracking-[0.12em] text-white/80; }
@@ -767,3 +779,11 @@
 .scent-tile--sweet { background: radial-gradient(120% 90% at 20% 15%, #f1ddb0 0%, #e3a27c 50%, #9c5f3c 100%); }
 .scent-tile--floral { background: radial-gradient(120% 90% at 75% 15%, #f3c6d6 0%, #e79dba 45%, #9d4f73 100%); }
 .scent-tile--spicy { background: radial-gradient(120% 90% at 25% 10%, #db8f3c 0%, #c9503a 50%, #6e2418 100%); }
+
+/* Gold ampersand in the wordmark. Outside @layer because the class is only
+   emitted by core/templatetags/wordmark.py, which Tailwind's content scan
+   does not read, so a layered rule would be purged. */
+.wordmark__amp {
+  color: #d8a448;
+  padding-inline: 0.05em;
+}

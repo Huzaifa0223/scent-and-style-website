@@ -455,7 +455,7 @@ def test_confirmation_tells_the_customer_what_happens_next(client) -> None:  # t
     assert "What happens next" in content
     assert order.customer_phone in content
     assert "screenshot or receipt" in content
-    assert "1 to 3 days" in content
+    assert "usually arrives in 3 to 4 days" in content
 
 
 @pytest.mark.django_db

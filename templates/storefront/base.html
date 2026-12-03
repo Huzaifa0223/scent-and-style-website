@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load phone static %}
+{% load phone static wordmark %}
 
 {% comment %}
 Storefront shell. Deliberately does not share markup with portal/base.html —
@@ -53,8 +53,9 @@ control without leaking color schemes between storefront and portal.
       <div class="shell flex flex-wrap items-center gap-3 py-3 sm:gap-6">
         <a
           href="/"
-          class="font-gambetta text-lg font-bold italic uppercase tracking-[0.12em] text-ajmal-ink hover:text-ajmal-gold focus:outline-none focus-visible:ring-2 focus-visible:ring-ajmal-gold focus-visible:ring-offset-2 focus-visible:ring-offset-ajmal-cream"
-        >{{ store_settings.name }}</a>
+          aria-label="{{ store_settings.name }} home"
+          class="wordmark text-ajmal-ink hover:text-ajmal-gold focus:outline-none focus-visible:ring-2 focus-visible:ring-ajmal-gold focus-visible:ring-offset-2 focus-visible:ring-offset-ajmal-cream"
+        >{{ store_settings.name|wordmark }}</a>
         <div class="order-3 w-full sm:order-none sm:w-auto sm:flex-1">
           {% block storefront_search %}{% include "search/_search_input.html" %}{% endblock %}
         </div>
@@ -115,10 +116,13 @@ control without leaking color schemes between storefront and portal.
           {% with store_contact_number=store_settings.contact_phone|default:store_settings.whatsapp_number %}
             <div class="flex flex-wrap items-center justify-center gap-3 text-center">
               <div class="w-full">
-                <span class="font-gambetta text-base font-bold italic uppercase tracking-[0.14em] text-ajmal-cream">{{ store_settings.name }}</span>
+                <span class="wordmark text-ajmal-cream">{{ store_settings.name|wordmark }}</span>
                 <p class="mx-auto mt-2 max-w-sm text-sf-sm leading-relaxed text-ajmal-cream/70">
                   {% if store_settings.address %}
                     {{ store_settings.address|linebreaksbr }}<br />
+                  {% endif %}
+                  {% if store_settings.has_opening_hours %}
+                    Open every day, {{ store_settings.opening_hours_display }}<br />
                   {% endif %}
                   {% if store_contact_number or store_settings.contact_email %}
                     Contact:

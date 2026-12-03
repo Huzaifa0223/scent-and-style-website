@@ -30,6 +30,7 @@ from django.http import (
     HttpResponseRedirect,
 )
 from django.shortcuts import get_object_or_404
+from django.templatetags.static import static
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.decorators import method_decorator
@@ -69,6 +70,7 @@ from store.models import StoreSettings
 from storefront import seo
 from storefront.filtering import (
     ListingFilters,
+    ScentFacetRow,
     apply_filters,
     attribute_facet_counts,
     brand_facet_counts,
@@ -136,6 +138,50 @@ def split_notes(text: str) -> list[str]:
 
 DEFAULT_SORT = "newest"
 PRODUCT_REVIEW_RATE_LIMIT = RateLimitPolicy(max_attempts=5, window_seconds=3600)
+
+
+SCENT_TILE_CANDIDATES = 120
+"""How many recent published products with a photo are considered when
+picking one real bottle per scent tile. Bounded so the homepage cost stays
+flat as the catalogue grows; 120 comfortably covers five families."""
+
+
+def _with_tile_images(rows: list[ScentFacetRow]) -> list[dict[str, Any]]:
+    """Adds a real product photo to each homepage scent tile: the newest
+    product with a primary image that belongs to that family by the same
+    keyword rule as the filter, so the bottle shown is one the tile's
+    listing contains. Two queries regardless of catalogue size."""
+    if not rows:
+        return []
+    candidates = (
+        Product.objects.filter(status=Product.Status.PUBLISHED, images__is_primary=True)
+        .exclude(top_notes="", heart_notes="", base_notes="", scent_family="")
+        .prefetch_related(
+            Prefetch(
+                "images",
+                queryset=ProductImage.objects.filter(is_primary=True),
+                to_attr="primary_image_list",
+            )
+        )
+        .order_by("-created_at")
+        .distinct()[:SCENT_TILE_CANDIDATES]
+    )
+    picks: dict[str, ProductImage] = {}
+    for product in candidates:
+        images: list[ProductImage] = product.primary_image_list  # type: ignore[attr-defined]
+        if not images:
+            continue
+        for family in scent_families_for(
+            product.name,
+            product.scent_family,
+            product.top_notes,
+            product.heart_notes,
+            product.base_notes,
+        ):
+            picks.setdefault(family.slug, images[0])
+        if len(picks) == len(rows):
+            break
+    return [{**row, "image": picks.get(row["family"].slug)} for row in rows]
 
 
 class ProductListView(ListView[Product]):
@@ -640,8 +686,15 @@ class HomeView(ListView[Product]):
         )
         new_arrivals: ProductQuerySet = Product.objects.filter(status=Product.Status.PUBLISHED)
         context["featured_products"] = list(context["featured_products"])
-        context["scent_facets"] = scent_facet_counts(
-            Product.objects.filter(status=Product.Status.PUBLISHED), ListingFilters()
+        context["scent_facets"] = _with_tile_images(
+            scent_facet_counts(
+                Product.objects.filter(status=Product.Status.PUBLISHED), ListingFilters()
+            )
+        )
+        context["store_jsonld"] = seo.local_business_json_ld(
+            request=self.request,
+            store=StoreSettings.load(),
+            image_url=self.request.build_absolute_uri(static("img/home/shop-front-1280.webp")),
         )
         # The gifts band links its category when the catalogue has one. Slugs
         # and names are the merchant's own, so match either rather than assume.
