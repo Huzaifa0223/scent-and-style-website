@@ -154,6 +154,18 @@ Owner approved the upgrade plan ("do your best"). Commits `fe84a92` (fonts) and 
   for screenshots; StoreSettings address/phone set to the live public values.
 - Gate: 1056 passed, ruff/format/mypy/makemigrations clean; same 4 pre-existing StoreSettings
   failures. Checked visually in headless Chrome at 1366px and 500px (Chrome's minimum width).
+- **Product page** (`de7cdd1`): notes as a top/heart/base pyramid of chips, "Scent character"
+  chips (same keywords as the listing filter, so each chip's listing contains the product), trust
+  line, and a phone buy bar inside the cart form that appears once the main buttons scroll away
+  (floating WhatsApp/ScentIQ buttons lift via `html.buy-bar-on .fab-lift`). The bar's markup and
+  behaviour are tested; its appearance on a real phone was not screenshotted (headless Chrome
+  can't capture the scrolled state) — check on a device before deploy.
+- **Test isolation** (`86fa462`): the 4 long-standing StoreSettings failures were a leak, not a
+  bug — `transaction=True` tests commit and their flush skips `django_cache_table`, and
+  `--reuse-db` kept the stale rows. Root `conftest.py` clears the cache at session start and after
+  committing tests. Full suite now 1066 passed, twice in a row on a reused DB.
+- **ScentIQ** (separate repo, `ddc1a06`): Admin → Analytics "Buying list". AI chat untouched
+  (local only, D-072) pending the owner's option choice.
 
 ### 2026-12-04 — Handover blueprint v2: the four no-sign-off SEO fixes (uncommitted, NOT deployed)
 
