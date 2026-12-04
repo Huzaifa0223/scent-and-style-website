@@ -118,3 +118,52 @@ SCENT_FAMILIES: Final[tuple[ScentFamily, ...]] = (
 SCENT_FAMILIES_BY_SLUG: Final[dict[str, ScentFamily]] = {
     family.slug: family for family in SCENT_FAMILIES
 }
+
+# analytics/ (visitor counting and cart insights, added on the owner's
+# request 2026-12-04 — see specs/state.md deviations).
+VISITOR_COOKIE_NAME: Final[str] = "ss_vid"
+"""Anonymous random visitor id. Never tied to a name, phone or IP."""
+VISITOR_DAY_COOKIE_NAME: Final[str] = "ss_vday"
+"""The shop-local date this browser was last counted, so a visitor costs one
+insert per day rather than one per page."""
+VISITOR_COOKIE_MAX_AGE_SECONDS: Final[int] = 60 * 60 * 24 * 365
+VISITOR_DAY_COOKIE_MAX_AGE_SECONDS: Final[int] = 60 * 60 * 24
+VISITOR_UNTRACKED_PATH_PREFIXES: Final[tuple[str, ...]] = (
+    "/admin-portal/",
+    "/django-admin/",
+    "/accounts/",
+    "/api/",
+    "/static/",
+    "/media/",
+    "/healthz/",
+)
+VISITOR_BOT_USER_AGENT_MARKERS: Final[tuple[str, ...]] = (
+    "bot",
+    "crawl",
+    "spider",
+    "slurp",
+    "preview",
+    "facebookexternalhit",
+    "whatsapp",
+    "headless",
+    "lighthouse",
+    "curl",
+    "wget",
+    "python",
+    "httpclient",
+    "monitor",
+    "uptime",
+    "scan",
+)
+"""Lower-case substrings that mark an automated request. WhatsApp and
+Facebook fetch a page to draw a link preview when someone shares it; those
+fetches are not visitors."""
+VISITOR_SOURCE_MAX_LENGTH: Final[int] = 100
+VISITOR_LANDING_PATH_MAX_LENGTH: Final[int] = 200
+
+CART_ABANDONED_AFTER_MINUTES: Final[int] = 60
+"""A cart with items untouched for this long counts as abandoned rather
+than in progress. An hour is the common industry cut-off: long enough for
+someone comparing bottles, short enough to still be useful the same day."""
+ANALYTICS_TOP_ROWS: Final[int] = 10
+CART_INSIGHTS_PAGE_SIZE: Final[int] = 25

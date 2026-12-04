@@ -15,6 +15,8 @@ from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, render
 from django.views.generic import View
 
+from analytics.tracking import record_cart_add
+
 from . import services
 from .models import Cart, CartItem
 
@@ -65,6 +67,7 @@ class CartAddView(View):
             services.add_item(cart, variant_id=int(variant_id_raw), quantity=quantity)
         except services.CartMutationError as exc:
             return _fragment(request, cart, error=_message_for(exc))
+        record_cart_add(request)
         return _fragment(request, cart)
 
 
