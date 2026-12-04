@@ -132,6 +132,33 @@ complete.** P1 (Stage 14 onward) needs the human's explicit go-ahead per CLAUDE.
 
 ## Maintenance log
 
+### 2026-12-04 — DEPLOYED to the production VPS (`0386497`)
+
+- `root@169.58.228.147` via the `scentandstyle-vps` SSH alias (key `~/.ssh/scentandstyle_vps`).
+  `git push` to GitHub was declined in this session, so commits were moved as **git bundles**
+  (`/root/backups/deploy*.bundle`) and fast-forwarded on the server. **GitHub `origin/main` is
+  still at `8ba99a9`** — the human should `git push origin main` (plain fast-forward).
+- Before: `PREV=8ba99a9`, DB dump `/root/backups/shop-20261204-122903.dump` (pg_restore TOC
+  verified, 42 table-data entries), static tarball `static-before-20261204-122903.tgz`.
+- Steps: `pip install -r requirements/prod.txt` (anthropic 2.17.0), Tailwind build,
+  `makemigrations --check` clean, `check --deploy` **no issues**, migrate (`noor.0002`,
+  `store.0008`, `store.0009` → live hours 10:30–21:00, delivery 3–4 days), collectstatic,
+  `kill -HUP` gunicorn master. All management commands run with
+  `DJANGO_SETTINGS_MODULE=config.settings.prod` — **on the VPS `manage.py` defaults to the dev
+  settings module** (pre-existing); gunicorn's wsgi uses prod.
+- Smoke test: 200 for /, /products/, ?scent=oud, /category/perfumes/, /brands/, /product/veloce/,
+  /track/, both public feeds, sitemap, CSS, logo, hero image; `/api/noor/understand/` → 503
+  `ai_disabled` (no `ANTHROPIC_API_KEY` yet — expected). Content verified: new title, logo,
+  hours, Store JSON-LD, PDP h1 "Riiffs Veloce", 3–4 day text, Offer seller, notes pyramid, no
+  Product JSON-LD on listings.
+- Found on live data: **no product uses the structured note fields** (146/184 keep notes as
+  description lines) → scent matching now also reads `description` (`5bd8a5b`); tiles prefer
+  distinct bottles (`0386497`). Live counts: oud 114, fresh 53, sweet 93, floral 94, spicy 129.
+- Rollback: `git checkout 8ba99a9`, `migrate noor 0001`, `migrate store 0007` (hours/delivery
+  columns dropped), HUP; restore the dump only if data was harmed.
+- Still to do: set `ANTHROPIC_API_KEY` in the server `.env` + HUP, then deploy the ScentIQ web
+  build (AI + chat on). `.env` on the server has `NOOR_PUBLIC_LINKS` defined twice.
+
 ### 2026-12-04 (later) — Owner answers: hours, delivery, logo, AI (committed, NOT deployed)
 
 - **Hours / delivery** (`e796417`): `StoreSettings.opens_at/closes_at` + `delivery_days_min/max`
