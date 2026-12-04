@@ -165,22 +165,34 @@ def _with_tile_images(rows: list[ScentFacetRow]) -> list[dict[str, Any]]:
         .order_by("-created_at")
         .distinct()[:SCENT_TILE_CANDIDATES]
     )
-    picks: dict[str, ProductImage] = {}
+    # Each product's families, newest first. A product usually fits several
+    # families; giving each tile the first match *not already used* keeps
+    # neighbouring tiles from showing the same bottle. A family whose only
+    # matches are already used falls back to a repeat rather than no photo.
+    matches: list[tuple[ProductImage, set[str]]] = []
     for product in candidates:
         images: list[ProductImage] = product.primary_image_list  # type: ignore[attr-defined]
         if not images:
             continue
-        for family in scent_families_for(
+        families = scent_families_for(
             product.name,
             product.scent_family,
             product.top_notes,
             product.heart_notes,
             product.base_notes,
             product.description,
-        ):
-            picks.setdefault(family.slug, images[0])
-        if len(picks) == len(rows):
-            break
+        )
+        matches.append((images[0], {family.slug for family in families}))
+    picks: dict[str, ProductImage] = {}
+    used: set[int] = set()
+    for row in rows:
+        slug = row["family"].slug
+        fitting = [image for image, families in matches if slug in families]
+        fresh = next((image for image in fitting if image.product_id not in used), None)
+        choice = fresh or (fitting[0] if fitting else None)
+        if choice is not None:
+            picks[slug] = choice
+            used.add(choice.product_id)
     return [{**row, "image": picks.get(row["family"].slug)} for row in rows]
 
 

@@ -179,3 +179,19 @@ def test_header_and_footer_show_the_shop_logo(client) -> None:  # type: ignore[n
 
     assert html.count("img/brand/logo-mark.png") >= 2
     assert re.search(r'<img src="[^"]*logo-mark\.png" alt="" width="40" height="40"', html)
+
+
+@pytest.mark.django_db
+def test_scent_tiles_prefer_different_bottles(client) -> None:  # type: ignore[no-untyped-def]
+    """A newest product matching every family must not fill every tile."""
+    older = ProductFactory(name="Rose Garden", heart_notes="Rose", status=Product.Status.PUBLISHED)
+    older_image = ProductImageFactory(product=older, is_primary=True)
+    newest = ProductFactory(
+        name="Everything", base_notes="Oud, Rose", status=Product.Status.PUBLISHED
+    )
+    newest_image = ProductImageFactory(product=newest, is_primary=True)
+
+    facets = {row["family"].slug: row for row in client.get("/").context["scent_facets"]}
+
+    assert facets["oud"]["image"] == newest_image
+    assert facets["floral"]["image"] == older_image
