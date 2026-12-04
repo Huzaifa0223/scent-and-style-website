@@ -132,6 +132,28 @@ complete.** P1 (Stage 14 onward) needs the human's explicit go-ahead per CLAUDE.
 
 ## Maintenance log
 
+### 2026-12-04 — Visitors and Carts analytics (owner request) — `3531c9a`, `d6df82a`, NOT yet deployed
+
+- New `analytics` app (the app CLAUDE.md already lists): `DailyVisitor` (one row per anonymous
+  cookie id per shop-local day: new/returning, phone, source, landing path) and `DailyTraffic`
+  (per-day page views and add-to-carts). `VisitorCounterMiddleware` (last in `MIDDLEWARE`)
+  counts only 200 `text/html` GETs; skips staff, empty/bot/link-preview user agents, HTMX
+  requests and `/admin-portal/ /django-admin/ /accounts/ /api/ /static/ /media/ /healthz/`.
+  Counter failures are logged and swallowed. Cookies `ss_vid` (1 y) and `ss_vday` (1 day),
+  HttpOnly, Lax, Secure in prod. Add-to-cart counted by `cart.views.CartAddView` via
+  `analytics.tracking.record_cart_add()` after a successful add only.
+- Portal: `/admin-portal/analytics/visitors/` (perm `analytics.view_dailyvisitor`) and
+  `/admin-portal/analytics/carts/` (perm `cart.view_cart`) — Owner-only, like inventory.
+  Carts page relies on checkout emptying the cart (`create_order` → `clear_cart`): any cart
+  still holding items is unordered; abandoned = no item touched for
+  `CART_ABANDONED_AFTER_MINUTES` (60, `core/config.py`). Query count flat (tested).
+- Gates: full suite 1146 passed + the one fixed afterwards (`wa.me` architecture test — the
+  referrer map entry was removed, test untouched); analytics coverage 92–100%, total 97%;
+  ruff, format, `python -m mypy .` clean (note: the `.venv/Scripts/mypy.exe` shim resolves a
+  different interpreter and falsely reports `anthropic` missing — use `python -m mypy`);
+  `makemigrations --check` clean. Checked in a browser against the local server.
+- Deploy needs: migrate `analytics.0001`, Tailwind build (new grid classes), collectstatic, HUP.
+
 ### 2026-12-04 — DEPLOYED to the production VPS (`0386497`)
 
 - `root@169.58.228.147` via the `scentandstyle-vps` SSH alias (key `~/.ssh/scentandstyle_vps`).
@@ -2660,6 +2682,11 @@ being recorded. The second is far more likely.
 - [Stage N] <what differs> — <why> — <reversible? what would it cost to align>
 ```
 
+- [Owner request 2026-12-04] Visitor counting and an abandoned-cart view were built although
+  roadmap P2 lists "abandoned cart" and §39 rules out a full events table — the owner asked for
+  both directly. Kept small: per-visitor-per-day rows and per-day counters, not an event log;
+  abandoned carts are a read-only report (no reminders, no contact capture). Reversible by
+  removing the middleware line and the two portal URLs.
 - [Stage 1] StoreSettings only has identity/contact/currency/timezone fields, not the full §40
   list (delivery strategy and rates, order settings/reservation TTL, notification templates, SEO
   defaults, social links) — those fields are added by the stages that first need them (4, 8, 9,
