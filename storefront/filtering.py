@@ -30,12 +30,17 @@ from core.config import SCENT_FAMILIES, SCENT_FAMILIES_BY_SLUG, ScentFamily
 
 # Product fields a scent-family keyword is matched against. All live on
 # Product itself, so the filter is a plain WHERE with no join and no fan-out.
+# ``description`` is included because the live catalogue keeps its notes as
+# "Top notes: ..." lines inside the description (none use the structured
+# note fields), and the product page shows those lines as notes; leaving it
+# out made the scent listings miss most perfumes.
 _SCENT_FIELDS: tuple[str, ...] = (
     "name",
     "scent_family",
     "top_notes",
     "heart_notes",
     "base_notes",
+    "description",
 )
 
 

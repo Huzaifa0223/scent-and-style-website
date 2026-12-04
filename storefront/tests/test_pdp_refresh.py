@@ -87,3 +87,21 @@ def test_floating_buttons_can_move_out_of_the_buy_bars_way(client) -> None:  # t
     assert 'aria-label="Chat with us on WhatsApp"' in html
     assert re.search(r'class="fab-lift fixed bottom-5', html)
     assert "Original branded perfume" in html
+
+
+@pytest.mark.django_db
+def test_notes_kept_only_in_the_description_still_count(client) -> None:  # type: ignore[no-untyped-def]
+    """The live catalogue keeps notes as "Top notes: ..." lines in the
+    description. The filter, the counts and the product-page chips must all
+    read them, and every chip's listing must contain the product."""
+    product = ProductFactory(
+        name="Sea Spray",
+        description="Eau de Parfum\nTop notes: Grapefruit, Sea Notes\nBase notes: Musk",
+        status=Product.Status.PUBLISHED,
+    )
+
+    character = client.get(product.get_absolute_url()).context["scent_character"]
+
+    assert "fresh" in [family.slug for family in character]
+    for family in character:
+        assert product in client.get(f"/products/?scent={family.slug}").context["products"]

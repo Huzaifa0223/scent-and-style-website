@@ -155,7 +155,6 @@ def _with_tile_images(rows: list[ScentFacetRow]) -> list[dict[str, Any]]:
         return []
     candidates = (
         Product.objects.filter(status=Product.Status.PUBLISHED, images__is_primary=True)
-        .exclude(top_notes="", heart_notes="", base_notes="", scent_family="")
         .prefetch_related(
             Prefetch(
                 "images",
@@ -177,6 +176,7 @@ def _with_tile_images(rows: list[ScentFacetRow]) -> list[dict[str, Any]]:
             product.top_notes,
             product.heart_notes,
             product.base_notes,
+            product.description,
         ):
             picks.setdefault(family.slug, images[0])
         if len(picks) == len(rows):
@@ -367,8 +367,15 @@ class ProductDetailView(DetailView[Product]):
             for key, label, hint in _NOTE_LAYERS
             if split_notes(layer_text[key])
         ]
+        # Same fields as the listing filter (storefront.filtering._SCENT_FIELDS),
+        # so every chip's listing contains this product.
         context["scent_character"] = scent_families_for(
-            product.name, product.scent_family, *layer_text.values()
+            product.name,
+            product.scent_family,
+            product.top_notes,
+            product.heart_notes,
+            product.base_notes,
+            product.description,
         )
         context["display_description"] = description_without_legacy_notes
         context["concentration"] = (
