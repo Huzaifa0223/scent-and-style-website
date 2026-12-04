@@ -1,0 +1,135 @@
+{% extends "portal/base.html" %}
+{% load humanize money %}
+
+{% block title %}Carts — {{ store_settings.name }} Portal{% endblock %}
+
+{% block portal_breadcrumbs %}Carts{% endblock %}
+
+{% block content %}
+  <h1 class="mb-1 text-xl font-semibold text-ink">Carts</h1>
+  <p class="mb-4 text-sm text-text-muted">
+    Carts with products that have not been ordered yet. A cart is <strong>abandoned</strong> once
+    nobody has touched it for {{ abandoned_after_minutes }} minutes. Customers are anonymous until
+    they check out, so this shows what they added, not who they are.
+  </p>
+
+  {% include "portal/_range_presets.html" with extra_query="&status="|add:current_status %}
+
+  <section aria-label="Cart totals" class="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
+    {% include "portal/_stat_tile.html" with label="In progress" value=overview.in_progress|intcomma note="active in the last "|add:abandoned_after_minutes_label %}
+    {% include "portal/_stat_tile.html" with label="Abandoned" value=overview.abandoned|intcomma note=report_range.label %}
+    {% include "portal/_stat_tile.html" with label="Left in abandoned carts" value=overview.abandoned_value|money note="at today's prices" %}
+  </section>
+
+  {% if overview.top_abandoned %}
+    <section class="mb-6" aria-labelledby="top-abandoned-heading">
+      <h2 id="top-abandoned-heading" class="mb-2 text-base font-semibold text-ink">Most often left behind</h2>
+      <div class="overflow-x-auto rounded-lg border border-border-subtle bg-surface shadow-card">
+        <table class="min-w-full divide-y divide-border-subtle text-sm">
+          <thead class="bg-paper text-left text-xs font-semibold uppercase tracking-wide text-text-muted">
+            <tr>
+              <th class="px-4 py-3">Product</th>
+              <th class="px-4 py-3 text-right">Abandoned carts</th>
+              <th class="px-4 py-3 text-right">Units</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-border-subtle">
+            {% for row in overview.top_abandoned %}
+              <tr>
+                <td class="px-4 py-2">
+                  <a class="text-ink underline-offset-2 hover:underline" href="{% url 'portal:product_edit' row.product.pk %}">{{ row.product.display_name }}</a>
+                </td>
+                <td class="px-4 py-2 text-right font-mono text-ink">{{ row.carts|intcomma }}</td>
+                <td class="px-4 py-2 text-right font-mono text-text-muted">{{ row.units|intcomma }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  {% endif %}
+
+  <section aria-labelledby="cart-list-heading">
+    <div class="mb-2 flex flex-wrap items-center justify-between gap-3">
+      <h2 id="cart-list-heading" class="text-base font-semibold text-ink">Carts</h2>
+      <nav aria-label="Cart status" class="flex flex-wrap gap-2">
+        {% for value, label in status_choices %}
+          <a
+            href="?range={{ report_range.key }}&status={{ value }}"
+            {% if value == current_status %}aria-current="page"{% endif %}
+            class="inline-flex min-h-11 items-center rounded border px-3 text-sm
+                   focus:outline-none focus-visible:ring-2 focus-visible:ring-accent
+                   focus-visible:ring-offset-2 focus-visible:ring-offset-paper
+                   {% if value == current_status %}border-accent bg-accent-soft text-ink
+                   {% else %}border-border-interactive text-text-muted hover:bg-paper{% endif %}"
+          >{{ label }}</a>
+        {% endfor %}
+      </nav>
+    </div>
+
+    {% if carts %}
+      <ul class="space-y-3">
+        {% for cart in carts %}
+          <li class="rounded-lg border border-border-subtle bg-surface p-4 shadow-card">
+            <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                {% if cart.last_activity >= abandoned_cutoff %}
+                  {% include "portal/_badge.html" with tone="success" label="In progress" %}
+                {% else %}
+                  {% include "portal/_badge.html" with tone="warning" label="Abandoned" %}
+                {% endif %}
+                <span class="text-sm text-text-muted">
+                  Last activity {{ cart.last_activity|naturaltime }}
+                  · started {{ cart.started_at|date:"j M, g:i A" }}
+                </span>
+              </div>
+              <span class="font-mono text-sm font-semibold text-ink">
+                {{ cart.units }} item{{ cart.units|pluralize }} · {{ cart.value|default:0|money }}
+              </span>
+            </div>
+            <ul class="divide-y divide-border-subtle text-sm">
+              {% for item in cart.items.all %}
+                <li class="flex items-center justify-between gap-3 py-1.5">
+                  {% if item.variant %}
+                    <span class="text-ink">
+                      {{ item.variant.product.display_name }}
+                      <span class="text-text-muted">· {{ item.variant.display_label }}</span>
+                    </span>
+                    <span class="whitespace-nowrap font-mono text-text-muted">
+                      {{ item.quantity }} × {{ item.variant.price|money }}
+                    </span>
+                  {% else %}
+                    <span class="text-text-muted">A product that has since been deleted</span>
+                    <span class="font-mono text-text-muted">{{ item.quantity }}</span>
+                  {% endif %}
+                </li>
+              {% endfor %}
+            </ul>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="rounded-lg border border-border-subtle bg-surface px-4 py-6 text-sm text-text-muted">
+        No carts with products in this period.
+      </p>
+    {% endif %}
+
+    {% if is_paginated %}
+      <nav class="mt-4 flex items-center justify-between text-sm text-text-muted" aria-label="Pages">
+        <span>Page {{ page_obj.number }} of {{ paginator.num_pages }}</span>
+        <div class="flex gap-2">
+          {% if page_obj.has_previous %}
+            <a href="?range={{ report_range.key }}&status={{ current_status }}&page={{ page_obj.previous_page_number }}"
+               class="inline-flex min-h-11 items-center rounded border border-border-interactive px-3 hover:bg-paper
+                      focus:outline-none focus-visible:ring-2 focus-visible:ring-accent">Previous</a>
+          {% endif %}
+          {% if page_obj.has_next %}
+            <a href="?range={{ report_range.key }}&status={{ current_status }}&page={{ page_obj.next_page_number }}"
+               class="inline-flex min-h-11 items-center rounded border border-border-interactive px-3 hover:bg-paper
+                      focus:outline-none focus-visible:ring-2 focus-visible:ring-accent">Next</a>
+          {% endif %}
+        </div>
+      </nav>
+    {% endif %}
+  </section>
+{% endblock %}

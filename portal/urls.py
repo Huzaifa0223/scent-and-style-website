@@ -4,6 +4,7 @@ from django.urls import URLPattern, path
 from django.views.generic import RedirectView
 
 from . import (
+    analytics_views,
     image_views,
     inventory_views,
     order_views,
@@ -105,6 +106,8 @@ urlpatterns: list[URLPattern] = [
         inventory_views.InventoryAdjustView.as_view(),
         name="inventory_adjust",
     ),
+    path("analytics/visitors/", analytics_views.VisitorsView.as_view(), name="visitors"),
+    path("analytics/carts/", analytics_views.CartsView.as_view(), name="carts"),
     path("orders/", order_views.OrderListView.as_view(), name="order_list"),
     path("reviews/", review_views.ProductReviewListView.as_view(), name="review_list"),
     path(

@@ -1,0 +1,87 @@
+{% extends "portal/base.html" %}
+{% load humanize %}
+
+{% block title %}Visitors — {{ store_settings.name }} Portal{% endblock %}
+
+{% block portal_breadcrumbs %}Visitors{% endblock %}
+
+{% block content %}
+  <h1 class="mb-1 text-xl font-semibold text-ink">Visitors</h1>
+  <p class="mb-4 text-sm text-text-muted">
+    People who opened the shop website. Bots, link previews and logged-in staff are not counted.
+  </p>
+
+  {% include "portal/_range_presets.html" %}
+
+  <section aria-label="Totals for {{ report_range.label }}" class="mb-6 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+    {% include "portal/_stat_tile.html" with label="Visitors" value=report.visitors|intcomma note="unique people" %}
+    {% include "portal/_stat_tile.html" with label="New visitors" value=report.new_visitors|intcomma note="first time ever" %}
+    {% include "portal/_stat_tile.html" with label="Page views" value=report.page_views|intcomma %}
+    {% include "portal/_stat_tile.html" with label="Added to cart" value=report.cart_adds|intcomma note="times" %}
+    {% include "portal/_stat_tile.html" with label="Orders" value=report.orders|intcomma %}
+    {% if report.conversion_percent is None %}
+      {% include "portal/_stat_tile.html" with label="Conversion" value="—" note="no visitors yet" %}
+    {% else %}
+      {% include "portal/_stat_tile.html" with label="Conversion" value=report.conversion_percent|stringformat:"s"|add:"%" note="orders per 100 visitors" %}
+    {% endif %}
+  </section>
+
+  <div class="grid gap-6 lg:grid-cols-3">
+    <section class="lg:col-span-2" aria-labelledby="daily-heading">
+      <h2 id="daily-heading" class="mb-2 text-base font-semibold text-ink">Day by day</h2>
+      <div class="overflow-x-auto rounded-lg border border-border-subtle bg-surface shadow-card">
+        <table class="min-w-full divide-y divide-border-subtle text-sm">
+          <thead class="bg-paper text-left text-xs font-semibold uppercase tracking-wide text-text-muted">
+            <tr>
+              <th class="px-4 py-3">Day</th>
+              <th class="px-4 py-3 text-right">Visitors</th>
+              <th class="px-4 py-3 text-right">New</th>
+              <th class="px-4 py-3 text-right">Page views</th>
+              <th class="px-4 py-3 text-right">Added to cart</th>
+              <th class="px-4 py-3 text-right">Orders</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-border-subtle">
+            {% for row in report.days %}
+              <tr>
+                <td class="px-4 py-2 text-ink">{{ row.day|date:"D j M" }}</td>
+                <td class="px-4 py-2 text-right font-mono text-ink">{{ row.visitors|intcomma }}</td>
+                <td class="px-4 py-2 text-right font-mono text-text-muted">{{ row.new_visitors|intcomma }}</td>
+                <td class="px-4 py-2 text-right font-mono text-text-muted">{{ row.page_views|intcomma }}</td>
+                <td class="px-4 py-2 text-right font-mono text-text-muted">{{ row.cart_adds|intcomma }}</td>
+                <td class="px-4 py-2 text-right font-mono text-ink">{{ row.orders|intcomma }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section aria-labelledby="sources-heading">
+      <h2 id="sources-heading" class="mb-2 text-base font-semibold text-ink">Where visitors came from</h2>
+      <div class="rounded-lg border border-border-subtle bg-surface shadow-card">
+        {% if report.sources %}
+          <ul class="divide-y divide-border-subtle text-sm">
+            {% for row in report.sources %}
+              <li class="flex items-center justify-between px-4 py-2">
+                <span class="text-ink">{{ row.source }}</span>
+                <span class="font-mono text-text-muted">{{ row.visitors|intcomma }}</span>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="px-4 py-6 text-sm text-text-muted">No visitors in this period yet.</p>
+        {% endif %}
+      </div>
+      {% if report.mobile_percent is not None %}
+        <p class="mt-3 text-sm text-text-muted">
+          <span class="font-semibold text-ink">{{ report.mobile_percent }}%</span> of visitors used a phone.
+        </p>
+      {% endif %}
+      <p class="mt-3 text-xs text-text-muted">
+        "Direct" means typed in, bookmarked, or opened from an app that hides where the link came from.
+        Add <span class="font-mono">?utm_source=instagram</span> to links you share to see them here.
+      </p>
+    </section>
+  </div>
+{% endblock %}
