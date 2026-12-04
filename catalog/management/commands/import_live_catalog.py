@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import os
 from typing import Any
 
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError, CommandParser
 
 from catalog.live_import import DEFAULT_BASE_URL, LiveCatalogImporter
+
+OPT_IN_VARIABLE = "ALLOW_LIVE_CATALOG_IMPORT"
 
 
 class Command(BaseCommand):
@@ -28,6 +31,12 @@ class Command(BaseCommand):
             raise CommandError(
                 "import_live_catalog is a development tool and only runs with DEBUG on; "
                 "it rewrites catalogue data and must never run against production."
+            )
+        # Second, explicit opt-in: on the VPS manage.py defaults to the dev settings
+        # module, so DEBUG alone rests on one .env line. This tool overwrites stock.
+        if os.environ.get(OPT_IN_VARIABLE) != "1":
+            raise CommandError(
+                f"Set {OPT_IN_VARIABLE}=1 to confirm this is a local development database."
             )
         report = LiveCatalogImporter(base_url=options["base_url"]).run(
             with_images=not options["no_images"]

@@ -189,3 +189,11 @@ def test_local_categories_take_the_live_slug_and_extras_are_hidden() -> None:
     assert Product.objects.get(slug="9pm").category == renamed
     assert extra.is_published is False
     assert Category.objects.filter(name="Perfumes").count() == 1
+
+
+@pytest.mark.django_db
+@override_settings(DEBUG=True)
+def test_command_also_needs_the_explicit_opt_in(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("ALLOW_LIVE_CATALOG_IMPORT", raising=False)
+    with pytest.raises(CommandError, match="ALLOW_LIVE_CATALOG_IMPORT=1"):
+        call_command("import_live_catalog")
