@@ -132,7 +132,14 @@ complete.** P1 (Stage 14 onward) needs the human's explicit go-ahead per CLAUDE.
 
 ## Maintenance log
 
-### 2026-12-04 — Visitors and Carts analytics (owner request) — `3531c9a`, `d6df82a`, NOT yet deployed
+### 2026-12-04 — Visitors and Carts analytics (owner request) — `3531c9a`, `d6df82a`
+
+**Deployed 2026-12-05** (`689a895`, PREV `0386497`, bundle `/root/backups/deploy-analytics.bundle`,
+DB dump `/root/backups/shop-20261205-165629.dump`, 43 table-data entries verified). Tailwind build,
+`check --deploy` no issues, migrate `analytics.0001`, collectstatic, HUP. Smoke: storefront 200s,
+portal pages 302 to login when anonymous, `ss_vid`/`ss_vday` set Secure+HttpOnly, counters
+incrementing, no errors in the journal. The first 6 visitors/page views on 2026-12-05 are the
+smoke test itself.
 
 - New `analytics` app (the app CLAUDE.md already lists): `DailyVisitor` (one row per anonymous
   cookie id per shop-local day: new/returning, phone, source, landing path) and `DailyTraffic`
